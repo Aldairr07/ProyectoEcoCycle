@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ProyectoEcoCycle.Shared/ProyectoEcoCycle.Shared.csproj" Id="214fd603-4339-4cfb-99e5-ca6a4a830466" />
+  <Project Path="ProyectoEcoCycle/ProyectoEcoCycle.csproj" />
+</Solution>
