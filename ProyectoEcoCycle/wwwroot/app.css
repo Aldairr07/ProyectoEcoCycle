@@ -49,3 +49,65 @@ h1:focus {
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
 }
+body {
+    background: #f4f7f6;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* Hero */
+.hero-section {
+    background: linear-gradient(135deg, #198754, #20c997);
+    padding: 80px 20px;
+    border-radius: 0 0 30px 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.15);
+}
+
+/* Tarjetas estadísticas */
+.stat-card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,.08);
+    transition: .3s;
+}
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stat-card h2 {
+        color: #198754;
+        font-weight: bold;
+    }
+
+/* Tarjetas principales */
+.feature-card {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,.08);
+    transition: all .3s ease;
+    height: 100%;
+}
+
+    .feature-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 30px rgba(25,135,84,.2);
+    }
+
+    .feature-card .icon {
+        font-size: 55px;
+        margin-bottom: 15px;
+    }
+
+    .feature-card h3 {
+        color: #198754;
+        font-weight: 700;
+        margin-bottom: 15px;
+    }
+
+    .feature-card p {
+        color: #6c757d;
+        margin-bottom: 20px;
+    }
