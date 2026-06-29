@@ -1,0 +1,229 @@
+﻿namespace ProyectoEcoCycle.Components.Data
+{
+    using Microsoft.EntityFrameworkCore;
+    using ProyectoEcoCycle.Shared.Domain;
+
+    public class EcocycleDBContext : DbContext
+    {
+        public EcocycleDBContext(DbContextOptions<EcocycleDBContext> options)
+            : base(options)
+        {
+        }
+
+        public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<EmpresaRecolectora> EmpresasRecolectoras { get; set; }
+        public DbSet<PuntoRecoleccion> PuntosRecoleccion { get; set; }
+        public DbSet<MaterialReciclable> MaterialesReciclables { get; set; }
+        public DbSet<Entrega> Entregas { get; set; }
+        public DbSet<Recompensa> Recompensas { get; set; }
+        public DbSet<UsuarioRecompensa> UsuariosRecompensas { get; set; }
+        public DbSet<Notificacion> Notificaciones { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Tabla Usuario
+            modelBuilder.Entity<Usuario>(entity =>
+            {
+                entity.ToTable("Usuario");
+
+                entity.HasKey(e => e.IdUsuario)
+                      .HasName("pk_usuario");
+
+                entity.Property(e => e.IdUsuario)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Nombre)
+                      .HasMaxLength(100)
+                      .IsRequired();
+
+                entity.Property(e => e.Correo)
+                      .HasMaxLength(100)
+                      .IsRequired();
+
+                entity.HasIndex(e => e.Correo)
+                      .IsUnique();
+
+                entity.Property(e => e.Contrasena)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(e => e.Puntos)
+                      .HasDefaultValue(0);
+            });
+
+            // Tabla EmpresaRecolectora
+            modelBuilder.Entity<EmpresaRecolectora>(entity =>
+            {
+                entity.ToTable("EmpresaRecolectora");
+
+                entity.HasKey(e => e.IdEmpresa)
+                      .HasName("pk_empresa_recolectora");
+
+                entity.Property(e => e.IdEmpresa)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Nombre)
+                      .HasMaxLength(100)
+                      .IsRequired();
+
+                entity.Property(e => e.Capacidad)
+                      .IsRequired();
+            });
+
+            // Tabla PuntoRecoleccion
+            modelBuilder.Entity<PuntoRecoleccion>(entity =>
+            {
+                entity.ToTable("PuntoRecoleccion");
+
+                entity.HasKey(e => e.IdPunto)
+                      .HasName("pk_punto_recoleccion");
+
+                entity.Property(e => e.IdPunto)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Direccion)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(e => e.UbicacionGps)
+                      .HasColumnName("Ubicacion_gps")
+                      .HasMaxLength(100);
+
+                entity.Property(e => e.IdEmpresa)
+                      .IsRequired();
+
+                entity.HasOne<EmpresaRecolectora>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdEmpresa)
+                      .HasConstraintName("fk_punto_empresa");
+            });
+
+            // Tabla MaterialReciclable
+            modelBuilder.Entity<MaterialReciclable>(entity =>
+            {
+                entity.ToTable("MaterialReciclable");
+
+                entity.HasKey(e => e.IdMaterial)
+                      .HasName("pk_material_reciclable");
+
+                entity.Property(e => e.IdMaterial)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Tipo)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.Property(e => e.Peso)
+                      .IsRequired();
+            });
+
+            // Tabla Entrega
+            modelBuilder.Entity<Entrega>(entity =>
+            {
+                entity.ToTable("Entrega");
+
+                entity.HasKey(e => e.IdEntrega)
+                      .HasName("pk_entrega");
+
+                entity.Property(e => e.IdEntrega)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Fecha)
+                      .HasColumnType("date")
+                      .IsRequired();
+
+                entity.Property(e => e.Estado)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.Property(e => e.IdUsuario)
+                      .IsRequired();
+
+                entity.Property(e => e.IdMaterial)
+                      .IsRequired();
+
+                entity.HasOne<Usuario>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdUsuario)
+                      .HasConstraintName("fk_entrega_usuario");
+
+                entity.HasOne<MaterialReciclable>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdMaterial)
+                      .HasConstraintName("fk_entrega_material");
+            });
+
+            // Tabla Recompensa
+            modelBuilder.Entity<Recompensa>(entity =>
+            {
+                entity.ToTable("Recompensa");
+
+                entity.HasKey(e => e.IdRecompensa)
+                      .HasName("pk_recompensa");
+
+                entity.Property(e => e.IdRecompensa)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Descripcion)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(e => e.PuntosNecesarios)
+                      .IsRequired();
+            });
+
+            // Tabla UsuarioRecompensa
+            modelBuilder.Entity<UsuarioRecompensa>(entity =>
+            {
+                entity.ToTable("UsuarioRecompensa");
+
+                entity.HasKey(e => new { e.IdUsuario, e.IdRecompensa })
+                      .HasName("pk_usuario_recompensa");
+
+                entity.Property(e => e.FechaCanje)
+                      .HasColumnType("date")
+                      .IsRequired();
+
+                entity.HasOne<Usuario>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdUsuario)
+                      .HasConstraintName("fk_usuariorecompensa_usuario");
+
+                entity.HasOne<Recompensa>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdRecompensa)
+                      .HasConstraintName("fk_usuariorecompensa_recompensa");
+            });
+
+            // Tabla Notificacion
+            modelBuilder.Entity<Notificacion>(entity =>
+            {
+                entity.ToTable("Notificacion");
+
+                entity.HasKey(e => e.IdNotificacion)
+                      .HasName("pk_notificacion");
+
+                entity.Property(e => e.IdNotificacion)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Mensaje)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(e => e.Tipo)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.Property(e => e.IdUsuario)
+                      .IsRequired();
+
+                entity.HasOne<Usuario>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdUsuario)
+                      .HasConstraintName("fk_notificacion_usuario");
+            });
+        }
+    }
+}
