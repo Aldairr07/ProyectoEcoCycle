@@ -13,5 +13,6 @@ namespace ProyectoEcoCycle.Shared.Domain
         public string Correo { get; set; } = string.Empty;
         public string Contrasena { get; set; } = string.Empty;
         public int Puntos { get; set; }
+        public string Rol { get; set; } = UsuarioRoles.Usuario;
     }
 }

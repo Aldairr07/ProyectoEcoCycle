@@ -1,0 +1,72 @@
+@page "/puntos-recoleccion"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Services
+@inject AuthSessionService AuthSession
+
+<PageTitle>Puntos de recolección</PageTitle>
+
+<div class="visual-page container-fluid py-4">
+    <div class="visual-hero collection-hero mb-4">
+        <div>
+            <span class="badge bg-light text-success mb-2">Vista previa</span>
+            <h1 class="fw-bold mb-2">Puntos de recolección</h1>
+            <p class="mb-0">Interfaz visual preparada para consultar ubicaciones, horarios y materiales aceptados.</p>
+        </div>
+        <div class="visual-hero-icon">📍</div>
+    </div>
+
+    <div class="alert alert-info border-0 shadow-sm">
+        Esta sección es solo visual por el momento. Más adelante aquí se podrán conectar los datos reales de la tabla de puntos de recolección.
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-8">
+            <div class="input-group shadow-sm">
+                <span class="input-group-text bg-white">🔎</span>
+                <input class="form-control" placeholder="Buscar por ciudad, colonia o material" disabled />
+                <button class="btn btn-success" disabled>Buscar</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select class="form-select shadow-sm" disabled>
+                <option>Filtrar por material</option>
+                <option>Plástico</option>
+                <option>Cartón</option>
+                <option>Vidrio</option>
+                <option>Metal</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var punto in PuntosDemo)
+        {
+            <div class="col-lg-4 col-md-6">
+                <div class="visual-card h-100">
+                    <div class="visual-card-map">🗺️</div>
+                    <div class="p-4">
+                        <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                            <h4 class="fw-bold mb-0">@punto.Nombre</h4>
+                            <span class="badge bg-success-subtle text-success">@punto.Estado</span>
+                        </div>
+                        <p class="text-muted mb-2">@punto.Direccion</p>
+                        <p class="mb-2"><strong>Horario:</strong> @punto.Horario</p>
+                        <p class="mb-3"><strong>Materiales:</strong> @punto.Materiales</p>
+                        <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<PuntoDemo> PuntosDemo = new()
+    {
+        new("Centro EcoCycle", "Av. Principal #120, Centro", "Lunes a sábado, 8:00 a 17:00", "Plástico, cartón y vidrio", "Disponible"),
+        new("Módulo Universidad", "Zona universitaria, acceso norte", "Lunes a viernes, 9:00 a 15:00", "Papel, PET y aluminio", "Disponible"),
+        new("Punto Verde Sur", "Col. Jardines del Sur, parque comunitario", "Miércoles y sábado, 10:00 a 16:00", "Cartón, vidrio y metal", "Próximo")
+    };
+
+    private record PuntoDemo(string Nombre, string Direccion, string Horario, string Materiales, string Estado);
+}

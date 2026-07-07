@@ -1,7 +1,10 @@
 @page "/"
 @rendermode InteractiveServer
 @using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
 @inject AuthSessionService AuthSession
+
+<PageTitle>EcoCycle</PageTitle>
 
 <div class="hero-section text-center text-white">
     <div class="container">
@@ -12,6 +15,7 @@
         {
             <div class="alert alert-light d-inline-block mt-3 mb-0">
                 Bienvenido, <strong>@AuthSession.UsuarioActual?.Nombre</strong>
+                <span class="badge bg-success ms-2">@AuthSession.RolActual</span>
             </div>
         }
         else
@@ -42,46 +46,100 @@
 
         <div class="col-md-4">
             <div class="stat-card">
-                <h2>35</h2>
-                <p>Reportes</p>
+                <h2>@(AuthSession.UsuarioActual?.Puntos ?? 0)</h2>
+                <p>Mis puntos</p>
             </div>
         </div>
     </div>
 
     <div class="row g-4">
 
-        <div class="col-md-4">
-            <div class="feature-card">
-                <div class="icon">👥</div>
-                <h3>Usuarios</h3>
-                <p>Administrar usuarios registrados.</p>
-                <button class="btn btn-success">
-                    Gestionar
-                </button>
+        @if (AuthSession.EstaAutenticado)
+        {
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="icon">📍</div>
+                    <h3>Puntos de recolección</h3>
+                    <p>Vista visual de ubicaciones, horarios y materiales aceptados.</p>
+                    <a class="btn btn-success" href="puntos-recoleccion">
+                        Ver puntos
+                    </a>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="feature-card">
-                <div class="icon">♻️</div>
-                <h3>Materiales</h3>
-                <p>Control de materiales reciclables.</p>
-                <button class="btn btn-success">
-                    Ver Materiales
-                </button>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="icon">🎁</div>
+                    <h3>Recompensas</h3>
+                    <p>Catálogo visual de recompensas para futuros canjes.</p>
+                    <a class="btn btn-success" href="recompensas">
+                        Ver recompensas
+                    </a>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="feature-card">
-                <div class="icon">📊</div>
-                <h3>Reportes</h3>
-                <p>Estadísticas y análisis del sistema.</p>
-                <button class="btn btn-success">
-                    Ver Reportes
-                </button>
+            @if (AuthSession.EsAdministrador)
+            {
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="icon">🛡️</div>
+                        <h3>Roles</h3>
+                        <p>Administra permisos de usuarios, recolectores y administradores.</p>
+                        <a class="btn btn-success" href="admin/roles">
+                            Administrar roles
+                        </a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="icon">👤</div>
+                        <h3>Mi cuenta</h3>
+                        <p>Rol actual: <strong>@AuthSession.RolActual</strong>. Más funciones estarán disponibles después.</p>
+                        <button class="btn btn-outline-success" disabled>
+                            Próximamente
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="icon">🔐</div>
+                    <h3>Iniciar sesión</h3>
+                    <p>Accede para visualizar tus puntos, recompensas y puntos de recolección.</p>
+                    <a class="btn btn-success" href="login">
+                        Entrar
+                    </a>
+                </div>
             </div>
-        </div>
+
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="icon">📝</div>
+                    <h3>Registrarse</h3>
+                    <p>Crea una cuenta con correo único y contraseña segura.</p>
+                    <a class="btn btn-success" href="register">
+                        Crear cuenta
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="icon">♻️</div>
+                    <h3>Reciclaje</h3>
+                    <p>Administra puntos, entregas y recompensas dentro del sistema EcoCycle.</p>
+                    <button class="btn btn-outline-success" disabled>
+                        Disponible al iniciar sesión
+                    </button>
+                </div>
+            </div>
+        }
 
     </div>
 

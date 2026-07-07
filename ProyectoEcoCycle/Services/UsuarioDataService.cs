@@ -3,7 +3,6 @@ using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Contracts.Services;
 using ProyectoEcoCycle.Models;
 using ProyectoEcoCycle.Shared.Domain;
-using ProyectoEcoCycle.Validation;
 using System.ComponentModel.DataAnnotations;
 
 public class UsuarioDataService : IUsuarioDataService
@@ -19,6 +18,7 @@ public class UsuarioDataService : IUsuarioDataService
 
     public Task<Usuario> AddUsuarioAsync(Usuario usuario)
     {
+        usuario.Rol = UsuarioRoles.Normalizar(usuario.Rol);
         return _repository.AddUsuarioAsync(usuario);
     }
 
@@ -29,17 +29,38 @@ public class UsuarioDataService : IUsuarioDataService
 
     public async Task<IEnumerable<Usuario>> GetAllUsuarioAsync()
     {
-        return await _repository.GetAllUsuarioAsync();
+        var usuarios = await _repository.GetAllUsuarioAsync();
+
+        foreach (var usuario in usuarios)
+        {
+            usuario.Rol = UsuarioRoles.Normalizar(usuario.Rol);
+        }
+
+        return usuarios;
     }
 
     public async Task<Usuario?> GetUsuarioByIdAsync(int usuarioId)
     {
-        return await _repository.GetUsuarioByIdAsync(usuarioId);
+        var usuario = await _repository.GetUsuarioByIdAsync(usuarioId);
+
+        if (usuario is not null)
+        {
+            usuario.Rol = UsuarioRoles.Normalizar(usuario.Rol);
+        }
+
+        return usuario;
     }
 
     public async Task<Usuario?> GetUsuarioByCorreoAsync(string correo)
     {
-        return await _repository.GetUsuarioByCorreoAsync(correo);
+        var usuario = await _repository.GetUsuarioByCorreoAsync(correo);
+
+        if (usuario is not null)
+        {
+            usuario.Rol = UsuarioRoles.Normalizar(usuario.Rol);
+        }
+
+        return usuario;
     }
 
     public async Task<bool> CorreoExisteAsync(string correo)
@@ -49,6 +70,7 @@ public class UsuarioDataService : IUsuarioDataService
 
     public Task<Usuario> UpdateUsuarioAsync(Usuario usuario)
     {
+        usuario.Rol = UsuarioRoles.Normalizar(usuario.Rol);
         return _repository.UpdateUsuarioAsync(usuario);
     }
 
@@ -69,12 +91,16 @@ public class UsuarioDataService : IUsuarioDataService
             return AuthResult.Fail("Ya existe una cuenta registrada con ese correo electrónico.");
         }
 
+        var usuariosActuales = (await _repository.GetAllUsuarioAsync()).ToList();
+        var existeAdministrador = usuariosActuales.Any(u => UsuarioRoles.Normalizar(u.Rol) == UsuarioRoles.Administrador);
+
         var usuario = new Usuario
         {
             Nombre = model.Nombre.Trim(),
             Correo = correoNormalizado,
             Contrasena = _passwordService.HashPassword(model.Contrasena),
-            Puntos = 0
+            Puntos = 0,
+            Rol = existeAdministrador ? UsuarioRoles.Usuario : UsuarioRoles.Administrador
         };
 
         try
@@ -112,6 +138,29 @@ public class UsuarioDataService : IUsuarioDataService
             return AuthResult.Fail("El correo o la contraseña son incorrectos.");
         }
 
+        usuario.Rol = UsuarioRoles.Normalizar(usuario.Rol);
         return AuthResult.Ok(usuario, "Inicio de sesión correcto.");
+    }
+
+    public async Task<AuthResult> CambiarRolAsync(int usuarioId, string nuevoRol)
+    {
+        if (!UsuarioRoles.EsValido(nuevoRol))
+        {
+            return AuthResult.Fail("El rol seleccionado no es válido.");
+        }
+
+        var rolNormalizado = UsuarioRoles.Normalizar(nuevoRol);
+
+        var usuario = await _repository.GetUsuarioByIdAsync(usuarioId);
+
+        if (usuario is null)
+        {
+            return AuthResult.Fail("No se encontró el usuario seleccionado.");
+        }
+
+        usuario.Rol = rolNormalizado;
+        var usuarioActualizado = await _repository.UpdateUsuarioAsync(usuario);
+
+        return AuthResult.Ok(usuarioActualizado, $"El rol de {usuarioActualizado.Nombre} fue actualizado a {rolNormalizado}.");
     }
 }

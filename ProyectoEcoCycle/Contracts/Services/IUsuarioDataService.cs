@@ -22,5 +22,7 @@ namespace ProyectoEcoCycle.Contracts.Services
         Task<AuthResult> RegistrarUsuarioAsync(RegisterModel model);
 
         Task<AuthResult> IniciarSesionAsync(LoginModel model);
+
+        Task<AuthResult> CambiarRolAsync(int usuarioId, string nuevoRol);
     }
 }
