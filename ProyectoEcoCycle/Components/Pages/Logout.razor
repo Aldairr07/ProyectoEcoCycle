@@ -1,0 +1,15 @@
+@page "/logout"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Services
+@inject AuthSessionService AuthSession
+@inject NavigationManager Navigation
+
+<p>Cerrando sesión...</p>
+
+@code {
+    protected override void OnInitialized()
+    {
+        AuthSession.CerrarSesion();
+        Navigation.NavigateTo("/login", forceLoad: false);
+    }
+}

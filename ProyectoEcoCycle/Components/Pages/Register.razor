@@ -1,0 +1,125 @@
+@page "/register"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Models
+@using ProyectoEcoCycle.Services
+@inject IUsuarioDataService UsuarioService
+@inject AuthSessionService AuthSession
+@inject NavigationManager Navigation
+
+<PageTitle>Registrarse</PageTitle>
+
+<div class="auth-page container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card auth-card shadow border-0">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="auth-icon">♻️</div>
+                        <h3 class="fw-bold text-success mb-1">Crear cuenta</h3>
+                        <p class="text-muted mb-0">Regístrate para usar EcoCycle</p>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(MensajeError))
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @MensajeError
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(MensajeExito))
+                    {
+                        <div class="alert alert-success" role="alert">
+                            @MensajeExito
+                        </div>
+                    }
+
+                    <EditForm Model="Registro" OnValidSubmit="RegistrarAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label">Nombre</label>
+                            <InputText id="nombre"
+                                       class="form-control"
+                                       @bind-Value="Registro.Nombre"
+                                       placeholder="Introduce tu nombre" />
+                            <ValidationMessage For="@(() => Registro.Nombre)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="correo" class="form-label">Correo electrónico</label>
+                            <InputText id="correo"
+                                       type="email"
+                                       class="form-control"
+                                       @bind-Value="Registro.Correo"
+                                       placeholder="ejemplo@dominio.com" />
+                            <ValidationMessage For="@(() => Registro.Correo)" />
+                            <div class="form-text">
+                                Debe tener mínimo 6 caracteres, un solo, dominio y extensión válida como .com, .mx, .edu u .org.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="contrasena" class="form-label">Contraseña</label>
+                            <InputText id="contrasena"
+                                       type="password"
+                                       class="form-control"
+                                       @bind-Value="Registro.Contrasena"
+                                       placeholder="Mínimo 8 caracteres" />
+                            <ValidationMessage For="@(() => Registro.Contrasena)" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="confirmarContrasena" class="form-label">Confirmar contraseña</label>
+                            <InputText id="confirmarContrasena"
+                                       type="password"
+                                       class="form-control"
+                                       @bind-Value="Registro.ConfirmarContrasena"
+                                       placeholder="Repite la contraseña" />
+                            <ValidationMessage For="@(() => Registro.ConfirmarContrasena)" />
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100" disabled="@Procesando">
+                            @(Procesando ? "Registrando..." : "Registrarse")
+                        </button>
+                    </EditForm>
+
+                    <div class="text-center mt-4">
+                        <span class="text-muted">¿Ya tienes cuenta?</span>
+                        <NavLink href="login" class="fw-semibold text-success text-decoration-none"> Inicia sesión</NavLink>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterModel Registro { get; set; } = new();
+    private string MensajeError { get; set; } = string.Empty;
+    private string MensajeExito { get; set; } = string.Empty;
+    private bool Procesando { get; set; }
+
+    private async Task RegistrarAsync()
+    {
+        MensajeError = string.Empty;
+        MensajeExito = string.Empty;
+        Procesando = true;
+
+        var resultado = await UsuarioService.RegistrarUsuarioAsync(Registro);
+
+        Procesando = false;
+
+        if (!resultado.Success || resultado.Usuario is null)
+        {
+            MensajeError = resultado.Message;
+            return;
+        }
+
+        // Se inicia sesión automáticamente después del registro.
+        AuthSession.IniciarSesion(resultado.Usuario);
+        MensajeExito = resultado.Message;
+        Navigation.NavigateTo("/", forceLoad: false);
+    }
+}
