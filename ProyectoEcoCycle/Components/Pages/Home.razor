@@ -1,13 +1,25 @@
-﻿@page "/"
+@page "/"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Services
+@inject AuthSessionService AuthSession
 
 <div class="hero-section text-center text-white">
     <div class="container">
         <h1 class="display-4 fw-bold">♻️ EcoCycle</h1>
         <p class="lead">Sistema inteligente de gestión de reciclaje</p>
 
-        <button class="btn btn-light btn-lg mt-3">
-            Comenzar
-        </button>
+        @if (AuthSession.EstaAutenticado)
+        {
+            <div class="alert alert-light d-inline-block mt-3 mb-0">
+                Bienvenido, <strong>@AuthSession.UsuarioActual?.Nombre</strong>
+            </div>
+        }
+        else
+        {
+            <a class="btn btn-light btn-lg mt-3" href="register">
+                Comenzar
+            </a>
+        }
     </div>
 </div>
 

@@ -4,15 +4,14 @@ namespace ProyectoEcoCycle.Contracts.Services
 {
     public interface IUsuarioRecompensaDataService
     {
-        Task<IEnumerable<Usuario>> GetAllUsuarioAsync();
+        Task<IEnumerable<UsuarioRecompensa>> GetAllUsuarioRecompensaAsync();
 
-        Task<Usuario> GetUsuarioByIdAsync(int usuarioId);
+        Task<UsuarioRecompensa> GetUsuarioRecompensaByIdAsync(int usuarioRecompensaId);
 
-        Task<Usuario> AddUsuarioAsync(Usuario usuario);
+        Task<UsuarioRecompensa> AddUsuarioRecompensaAsync(UsuarioRecompensa usuarioRecompensa);
 
-        Task<Usuario> UpdateUsuarioAsync(Usuario usuario);
+        Task<UsuarioRecompensa> UpdateUsuarioRecompensaAsync(UsuarioRecompensa usuarioRecompensa);
 
-        Task DeleteUsuarioAsync(int usuarioId);
-
+        Task DeleteUsuarioRecompensaAsync(int usuarioRecompensaId);
     }
 }

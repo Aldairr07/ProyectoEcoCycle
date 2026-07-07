@@ -111,3 +111,30 @@ body {
         color: #6c757d;
         margin-bottom: 20px;
     }
+/* Login y registro */
+.auth-page {
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+}
+
+.auth-card {
+    border-radius: 22px;
+    overflow: hidden;
+}
+
+.auth-icon {
+    font-size: 48px;
+    margin-bottom: 10px;
+}
+
+.auth-card .form-control {
+    border-radius: 12px;
+    padding: 11px 14px;
+}
+
+.auth-card .btn {
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-weight: 600;
+}

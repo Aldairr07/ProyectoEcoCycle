@@ -12,13 +12,11 @@ namespace ProyectoEcoCycle.Repositories
         public UsuarioRepository(IDbContextFactory<EcocycleDBContext> factory)
         {
             this._db = factory.CreateDbContext();
-
         }
 
         public async Task<Usuario> AddUsuarioAsync(Usuario usuario)
         {
             var addedEntity = await _db.Usuarios.AddAsync(usuario);
-
             await _db.SaveChangesAsync();
             return addedEntity.Entity;
         }
@@ -31,30 +29,58 @@ namespace ProyectoEcoCycle.Repositories
             {
                 return;
             }
+
             _db.Usuarios.Remove(foundUsuario);
             await _db.SaveChangesAsync();
         }
 
         public void Dispose()
         {
-          _db.Dispose();
+            _db.Dispose();
         }
 
         public async Task<IEnumerable<Usuario>> GetAllUsuarioAsync()
         {
-            return await _db.Usuarios.ToListAsync();
+            return await _db.Usuarios.AsNoTracking().ToListAsync();
         }
 
-        public async Task<Usuario> GetUsuarioByIdAsync(int usuarioId)
+        public async Task<Usuario?> GetUsuarioByIdAsync(int usuarioId)
         {
             return await _db.Usuarios.FirstOrDefaultAsync(em => em.IdUsuario.Equals(usuarioId));
         }
 
+        public async Task<Usuario?> GetUsuarioByCorreoAsync(string correo)
+        {
+            var correoNormalizado = correo.Trim().ToLower();
+
+            return await _db.Usuarios
+                .FirstOrDefaultAsync(u => u.Correo.ToLower() == correoNormalizado);
+        }
+
+        public async Task<bool> CorreoExisteAsync(string correo)
+        {
+            var correoNormalizado = correo.Trim().ToLower();
+
+            return await _db.Usuarios
+                .AnyAsync(u => u.Correo.ToLower() == correoNormalizado);
+        }
+
         public async Task<Usuario> UpdateUsuarioAsync(Usuario usuario)
         {
-            var foundUsuarioRecompensa = await _db.Usuarios.FirstOrDefaultAsync(e => e.IdUsuario.Equals(usuario.IdUsuario));
+            var foundUsuario = await _db.Usuarios.FirstOrDefaultAsync(e => e.IdUsuario.Equals(usuario.IdUsuario));
+
+            if (foundUsuario is null)
+            {
+                return usuario;
+            }
+
+            foundUsuario.Nombre = usuario.Nombre;
+            foundUsuario.Correo = usuario.Correo;
+            foundUsuario.Contrasena = usuario.Contrasena;
+            foundUsuario.Puntos = usuario.Puntos;
+
             await _db.SaveChangesAsync();
-            return null;
+            return foundUsuario;
         }
     }
 }
