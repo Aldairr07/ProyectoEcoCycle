@@ -12,8 +12,8 @@ using ProyectoEcoCycle.Components.Data;
 namespace ProyectoEcoCycle.Migrations
 {
     [DbContext(typeof(EcocycleDBContext))]
-    [Migration("20260707165000_AgregarRolesUsuario")]
-    partial class AgregarRolesUsuario
+    [Migration("20260711195454_AgregarRolUsuario")]
+    partial class AgregarRolUsuario
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
