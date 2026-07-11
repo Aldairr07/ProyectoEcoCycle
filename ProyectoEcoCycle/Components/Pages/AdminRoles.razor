@@ -1,0 +1,256 @@
+﻿@page "/admin/roles"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject IUsuarioDataService UsuarioService
+@inject AuthSessionService AuthSession
+@inject NavigationManager Navigation
+
+<PageTitle>Administrar roles</PageTitle>
+
+<div class="admin-page container-fluid py-4">
+    <div class="admin-header mb-4">
+        <div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Panel administrativo</span>
+            <h1 class="fw-bold mb-1">Administrar roles</h1>
+            <p class="text-muted mb-0">Cambia el nivel de acceso de los usuarios registrados en EcoCycle.</p>
+        </div>
+
+        <button class="btn btn-outline-success" @onclick="CargarUsuariosAsync" disabled="@(Cargando || !AuthSession.EsAdministrador)">
+            @(Cargando ? "Actualizando..." : "Actualizar lista")
+        </button>
+    </div>
+
+    @if (!AuthSession.EstaAutenticado)
+    {
+        <div class="alert alert-warning shadow-sm border-0">
+            <h5 class="fw-bold">Debes iniciar sesión</h5>
+            <p class="mb-3">Para entrar al panel de roles necesitas iniciar sesión con una cuenta administradora.</p>
+            <NavLink class="btn btn-success" href="/login">Ir al login</NavLink>
+        </div>
+    }
+    else if (!AuthSession.EsAdministrador)
+    {
+        <div class="alert alert-danger shadow-sm border-0">
+            <h5 class="fw-bold">Acceso denegado</h5>
+            <p class="mb-0">Tu rol actual es <strong>@AuthSession.RolActual</strong>. Solo los administradores pueden modificar roles.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="role-stat-card">
+                    <span class="role-stat-icon">👤</span>
+                    <div>
+                        <p class="mb-0 text-muted">Usuarios</p>
+                        <h3 class="mb-0">@TotalUsuarios</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="role-stat-card">
+                    <span class="role-stat-icon">🛡️</span>
+                    <div>
+                        <p class="mb-0 text-muted">Administradores</p>
+                        <h3 class="mb-0">@TotalAdministradores</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="role-stat-card">
+                    <span class="role-stat-icon">🚛</span>
+                    <div>
+                        <p class="mb-0 text-muted">Recolectores</p>
+                        <h3 class="mb-0">@TotalRecolectores</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(MensajeExito))
+        {
+            <div class="alert alert-success shadow-sm border-0">@MensajeExito</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div class="alert alert-danger shadow-sm border-0">@MensajeError</div>
+        }
+
+        <div class="card shadow-sm border-0 role-table-card">
+            <div class="card-body">
+                @if (Cargando)
+                {
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-success" role="status"></div>
+                        <p class="text-muted mt-3 mb-0">Cargando usuarios...</p>
+                    </div>
+                }
+                else if (Usuarios.Count == 0)
+                {
+                    <div class="text-center py-5">
+                        <div class="empty-icon">👥</div>
+                        <h5>No hay usuarios registrados</h5>
+                        <p class="text-muted mb-0">Cuando se registren usuarios aparecerán en esta tabla.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle role-table">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Correo</th>
+                                    <th>Puntos</th>
+                                    <th>Rol actual</th>
+                                    <th>Nuevo rol</th>
+                                    <th class="text-end">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Usuarios)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@item.Usuario.Nombre</div>
+                                            @if (item.Usuario.IdUsuario == AuthSession.UsuarioActual?.IdUsuario)
+                                            {
+                                                <small class="text-success">Tu cuenta</small>
+                                            }
+                                        </td>
+                                        <td>@item.Usuario.Correo</td>
+                                        <td>@item.Usuario.Puntos</td>
+                                        <td>
+                                            <span class="badge rounded-pill @ObtenerClaseRol(item.Usuario.Rol)">
+                                                @item.Usuario.Rol
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <select class="form-select role-select" @bind="item.RolSeleccionado">
+                                                @foreach (var rol in UsuarioRoles.Todos)
+                                                {
+                                                    <option value="@rol">@rol</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td class="text-end">
+                                            <button class="btn btn-success btn-sm px-3"
+                                                    disabled="@(item.Guardando || item.RolSeleccionado == item.Usuario.Rol)"
+                                                    @onclick="() => GuardarRolAsync(item)">
+                                                @(item.Guardando ? "Guardando..." : "Guardar")
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="alert alert-info mt-4 shadow-sm border-0">
+            <strong>Nota:</strong> El primer usuario registrado se asigna como Administrador si todavía no existe ningún administrador.
+            Los demás usuarios nuevos quedan como Usuario normal.
+        </div>
+    }
+</div>
+
+@code {
+    private List<UsuarioRolViewModel> Usuarios { get; set; } = new();
+    private bool Cargando { get; set; }
+    private string MensajeExito { get; set; } = string.Empty;
+    private string MensajeError { get; set; } = string.Empty;
+
+    private int TotalUsuarios => Usuarios.Count;
+    private int TotalAdministradores => Usuarios.Count(u => u.Usuario.Rol == UsuarioRoles.Administrador);
+    private int TotalRecolectores => Usuarios.Count(u => u.Usuario.Rol == UsuarioRoles.Recolector);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthSession.EstaAutenticado && AuthSession.EsAdministrador)
+        {
+            await CargarUsuariosAsync();
+        }
+    }
+
+    private async Task CargarUsuariosAsync()
+    {
+        if (!AuthSession.EsAdministrador)
+        {
+            return;
+        }
+
+        Cargando = true;
+        MensajeExito = string.Empty;
+        MensajeError = string.Empty;
+
+        var usuarios = await UsuarioService.GetAllUsuarioAsync();
+
+        Usuarios = usuarios
+            .OrderBy(u => u.Nombre)
+            .Select(u =>
+            {
+                u.Rol = UsuarioRoles.Normalizar(u.Rol);
+                return new UsuarioRolViewModel
+                {
+                    Usuario = u,
+                    RolSeleccionado = u.Rol
+                };
+            })
+            .ToList();
+
+        Cargando = false;
+    }
+
+    private async Task GuardarRolAsync(UsuarioRolViewModel item)
+    {
+        MensajeExito = string.Empty;
+        MensajeError = string.Empty;
+
+        if (item.Usuario.IdUsuario == AuthSession.UsuarioActual?.IdUsuario && item.RolSeleccionado != UsuarioRoles.Administrador)
+        {
+            item.RolSeleccionado = item.Usuario.Rol;
+            MensajeError = "No puedes quitarte a ti mismo el rol de Administrador.";
+            return;
+        }
+
+        item.Guardando = true;
+        var resultado = await UsuarioService.CambiarRolAsync(item.Usuario.IdUsuario, item.RolSeleccionado);
+        item.Guardando = false;
+
+        if (!resultado.Success || resultado.Usuario is null)
+        {
+            item.RolSeleccionado = item.Usuario.Rol;
+            MensajeError = resultado.Message;
+            return;
+        }
+
+        resultado.Usuario.Rol = UsuarioRoles.Normalizar(resultado.Usuario.Rol);
+        item.Usuario = resultado.Usuario;
+        item.RolSeleccionado = resultado.Usuario.Rol;
+
+        AuthSession.ActualizarUsuarioActual(resultado.Usuario);
+        MensajeExito = resultado.Message;
+    }
+
+    private static string ObtenerClaseRol(string rol)
+    {
+        return UsuarioRoles.Normalizar(rol) switch
+        {
+            UsuarioRoles.Administrador => "bg-success text-white",
+            UsuarioRoles.Recolector => "bg-primary text-white",
+            _ => "bg-secondary text-white"
+        };
+    }
+
+    private class UsuarioRolViewModel
+    {
+        public Usuario Usuario { get; set; } = new();
+        public string RolSeleccionado { get; set; } = UsuarioRoles.Usuario;
+        public bool Guardando { get; set; }
+    }
+}

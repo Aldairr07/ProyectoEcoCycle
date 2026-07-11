@@ -78,6 +78,7 @@ namespace ProyectoEcoCycle.Repositories
             foundUsuario.Correo = usuario.Correo;
             foundUsuario.Contrasena = usuario.Contrasena;
             foundUsuario.Puntos = usuario.Puntos;
+            foundUsuario.Rol = usuario.Rol;
 
             await _db.SaveChangesAsync();
             return foundUsuario;

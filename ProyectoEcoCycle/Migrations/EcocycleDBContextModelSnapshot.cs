@@ -207,6 +207,13 @@ namespace ProyectoEcoCycle.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Usuario");
+
                     b.HasKey("IdUsuario")
                         .HasName("pk_usuario");
 

@@ -51,6 +51,11 @@
 
                 entity.Property(e => e.Puntos)
                       .HasDefaultValue(0);
+
+                entity.Property(e => e.Rol)
+                      .HasMaxLength(30)
+                      .IsRequired()
+                      .HasDefaultValue(UsuarioRoles.Usuario);
             });
 
             // Tabla EmpresaRecolectora

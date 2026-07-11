@@ -1,0 +1,60 @@
+@page "/recompensas"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Services
+@inject AuthSessionService AuthSession
+
+<PageTitle>Recompensas</PageTitle>
+
+<div class="visual-page container-fluid py-4">
+    <div class="visual-hero rewards-hero mb-4">
+        <div>
+            <span class="badge bg-light text-success mb-2">Vista previa</span>
+            <h1 class="fw-bold mb-2">Recompensas</h1>
+            <p class="mb-0">Interfaz visual para mostrar beneficios que podrán canjearse con puntos EcoCycle.</p>
+        </div>
+        <div class="visual-hero-icon">🎁</div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="points-card">
+                <span>⭐</span>
+                <div>
+                    <p class="text-muted mb-0">Tus puntos actuales</p>
+                    <h2 class="fw-bold mb-0">@(AuthSession.UsuarioActual?.Puntos ?? 0)</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="alert alert-info border-0 shadow-sm h-100 mb-0 d-flex align-items-center">
+                Esta sección es solo visual. Más adelante se conectará con la tabla de recompensas y el sistema de canje.
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var recompensa in RecompensasDemo)
+        {
+            <div class="col-lg-4 col-md-6">
+                <div class="visual-card reward-card h-100">
+                    <div class="reward-icon">@recompensa.Icono</div>
+                    <h4 class="fw-bold">@recompensa.Nombre</h4>
+                    <p class="text-muted">@recompensa.Descripcion</p>
+                    <div class="reward-points mb-3">@recompensa.Puntos puntos</div>
+                    <button class="btn btn-success w-100" disabled>Canjear próximamente</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<RecompensaDemo> RecompensasDemo = new()
+    {
+        new("☕", "Café ecológico", "Descuento para una bebida en comercios participantes.", 100),
+        new("🎟️", "Cupón de descuento", "Beneficio para productos sustentables seleccionados.", 250),
+        new("🌱", "Kit de semillas", "Paquete inicial para huerto urbano o plantas decorativas.", 400)
+    };
+
+    private record RecompensaDemo(string Icono, string Nombre, string Descripcion, int Puntos);
+}
