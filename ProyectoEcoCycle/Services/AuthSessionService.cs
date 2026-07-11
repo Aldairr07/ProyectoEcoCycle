@@ -1,3 +1,4 @@
+using ProyectoEcoCycle.Components.Pages;
 using ProyectoEcoCycle.Shared.Domain;
 
 namespace ProyectoEcoCycle.Services;
@@ -37,8 +38,10 @@ public class AuthSessionService
 
     public void CerrarSesion()
     {
+        
         UsuarioActual = null;
         NotificarCambio();
+       
     }
 
     public bool TieneRol(params string[] roles)

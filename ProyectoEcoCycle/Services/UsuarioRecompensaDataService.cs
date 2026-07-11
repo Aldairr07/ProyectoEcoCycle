@@ -1,4 +1,4 @@
-﻿using ProyectoEcoCycle.Contracts.Repositories;
+using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Contracts.Services;
 using ProyectoEcoCycle.Shared.Domain;
 
@@ -16,23 +16,28 @@ public class UsuarioRecompensaDataService : IUsuarioRecompensaDataService
         return _repository.AddUsuarioRecompensaAsync(usuarioRecompensa);
     }
 
-    public Task DeleteUsuarioRecompensaAsync(int usuarioRecompensaId)
+    public Task DeleteUsuarioRecompensaAsync(int usuarioId, int recompensaId)
     {
-        return _repository.DeleteUsuarioRecompensaAsync(usuarioRecompensaId);
+        return _repository.DeleteUsuarioRecompensaAsync(usuarioId, recompensaId);
     }
 
-    public async Task<IEnumerable<UsuarioRecompensa>> GetAllUsuarioRecompensaAsync()
+    public Task<bool> ExisteCanjeAsync(int usuarioId, int recompensaId)
     {
-        return await _repository.GetAllUsuarioRecompensaAsync();
+        return _repository.ExisteCanjeAsync(usuarioId, recompensaId);
     }
 
-    public async Task<UsuarioRecompensa> GetUsuarioRecompensaByIdAsync(int usuarioRecompensaId)
+    public Task<IEnumerable<UsuarioRecompensa>> GetAllUsuarioRecompensaAsync()
     {
-        return await _repository.GetUsuarioRecompensaByIdAsync(usuarioRecompensaId);
+        return _repository.GetAllUsuarioRecompensaAsync();
     }
 
-    public Task<UsuarioRecompensa> UpdateUsuarioRecompensaAsync(UsuarioRecompensa usuarioRecompensa)
+    public Task<UsuarioRecompensa?> GetUsuarioRecompensaAsync(int usuarioId, int recompensaId)
     {
-        return _repository.UpdateUsuarioRecompensaAsync(usuarioRecompensa);
+        return _repository.GetUsuarioRecompensaAsync(usuarioId, recompensaId);
+    }
+
+    public Task<IEnumerable<UsuarioRecompensa>> GetUsuarioRecompensasByUsuarioAsync(int usuarioId)
+    {
+        return _repository.GetUsuarioRecompensasByUsuarioAsync(usuarioId);
     }
 }

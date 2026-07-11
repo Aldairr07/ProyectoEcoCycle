@@ -1,8 +1,9 @@
-@page "/"
+@page "/home"
 @rendermode InteractiveServer
 @using ProyectoEcoCycle.Services
 @using ProyectoEcoCycle.Shared.Domain
 @inject AuthSessionService AuthSession
+@inject NavigationManager Navigation
 
 <PageTitle>EcoCycle</PageTitle>
 
@@ -20,7 +21,7 @@
         }
         else
         {
-            <a class="btn btn-light btn-lg mt-3" href="register">
+            <a class="btn btn-light btn-lg mt-3" href="/register">
                 Comenzar
             </a>
         }
@@ -60,8 +61,8 @@
                 <div class="feature-card">
                     <div class="icon">📍</div>
                     <h3>Puntos de recolección</h3>
-                    <p>Vista visual de ubicaciones, horarios y materiales aceptados.</p>
-                    <a class="btn btn-success" href="puntos-recoleccion">
+                    <p>Consulta las ubicaciones registradas por el administrador.</p>
+                    <a class="btn btn-success" href="/puntos-recoleccion">
                         Ver puntos
                     </a>
                 </div>
@@ -71,8 +72,8 @@
                 <div class="feature-card">
                     <div class="icon">🎁</div>
                     <h3>Recompensas</h3>
-                    <p>Catálogo visual de recompensas para futuros canjes.</p>
-                    <a class="btn btn-success" href="recompensas">
+                    <p>Consulta y canjea recompensas con tus puntos EcoCycle.</p>
+                    <a class="btn btn-success" href="/recompensas">
                         Ver recompensas
                     </a>
                 </div>
@@ -85,7 +86,7 @@
                         <div class="icon">🛡️</div>
                         <h3>Roles</h3>
                         <p>Administra permisos de usuarios, recolectores y administradores.</p>
-                        <a class="btn btn-success" href="admin/roles">
+                        <a class="btn btn-success" href="/admin/roles">
                             Administrar roles
                         </a>
                     </div>
@@ -112,7 +113,7 @@
                     <div class="icon">🔐</div>
                     <h3>Iniciar sesión</h3>
                     <p>Accede para visualizar tus puntos, recompensas y puntos de recolección.</p>
-                    <a class="btn btn-success" href="login">
+                    <a class="btn btn-success" href="/login">
                         Entrar
                     </a>
                 </div>
@@ -123,7 +124,7 @@
                     <div class="icon">📝</div>
                     <h3>Registrarse</h3>
                     <p>Crea una cuenta con correo único y contraseña segura.</p>
-                    <a class="btn btn-success" href="register">
+                    <a class="btn btn-success" href="/register">
                         Crear cuenta
                     </a>
                 </div>
@@ -133,7 +134,7 @@
                 <div class="feature-card">
                     <div class="icon">♻️</div>
                     <h3>Reciclaje</h3>
-                    <p>Administra puntos, entregas y recompensas dentro del sistema EcoCycle.</p>
+                    <p>Administra puntos de recolección, recompensas y roles dentro del sistema EcoCycle.</p>
                     <button class="btn btn-outline-success" disabled>
                         Disponible al iniciar sesión
                     </button>
@@ -144,3 +145,16 @@
     </div>
 
 </div>
+
+
+@code {
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !AuthSession.EstaAutenticado)
+        {
+            Navigation.NavigateTo("/login", forceLoad: false);
+        }
+
+        return Task.CompletedTask;
+    }
+}

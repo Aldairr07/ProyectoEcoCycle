@@ -24,7 +24,19 @@ builder.Services.AddScoped<IUsuarioDataService, UsuarioDataService>();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.AddScoped<AuthSessionService>();
 
+// Servicios funcionales de EcoCycle.
+builder.Services.AddScoped<IEmpresaRecolectoraRepository, EmpresaRecolectoraRepository>();
+builder.Services.AddScoped<IEmpresaRecolectoraDataService, EmpresaRecolectoraDataService>();
+builder.Services.AddScoped<IPuntoRecoleccionRepository, PuntoRecoleccionRepository>();
+builder.Services.AddScoped<IPuntoRecoleccionDataService, PuntoRecoleccionDataService>();
+builder.Services.AddScoped<IRecompensaRepository, RecompensaRepository>();
+builder.Services.AddScoped<IRecompensaDataService, RecompensaDataService>();
+builder.Services.AddScoped<IUsuarioRecompensaRepository, UsuarioRecompensaRepository>();
+builder.Services.AddScoped<IUsuarioRecompensaDataService, UsuarioRecompensaDataService>();
+
 var app = builder.Build();
+
+await AdminSeedService.CrearAdministradorInicialAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

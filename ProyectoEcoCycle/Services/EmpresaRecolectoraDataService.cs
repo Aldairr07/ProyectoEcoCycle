@@ -1,4 +1,4 @@
-﻿using ProyectoEcoCycle.Contracts.Repositories;
+using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Contracts.Services;
 using ProyectoEcoCycle.Shared.Domain;
 
@@ -26,7 +26,7 @@ public class EmpresaRecolectoraDataService : IEmpresaRecolectoraDataService
         return await _repository.GetAllEmpresaRecolectoraAsync();
     }
 
-    public async Task<EmpresaRecolectora> GetEmpresaRecolectoraByIdAsync(int empresaRecolectoraId)
+    public async Task<EmpresaRecolectora?> GetEmpresaRecolectoraByIdAsync(int empresaRecolectoraId)
     {
         return await _repository.GetEmpresaRecolectoraByIdAsync(empresaRecolectoraId);
     }

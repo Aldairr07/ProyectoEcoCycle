@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Contracts.Services;
 using ProyectoEcoCycle.Models;
@@ -91,16 +91,13 @@ public class UsuarioDataService : IUsuarioDataService
             return AuthResult.Fail("Ya existe una cuenta registrada con ese correo electrónico.");
         }
 
-        var usuariosActuales = (await _repository.GetAllUsuarioAsync()).ToList();
-        var existeAdministrador = usuariosActuales.Any(u => UsuarioRoles.Normalizar(u.Rol) == UsuarioRoles.Administrador);
-
         var usuario = new Usuario
         {
             Nombre = model.Nombre.Trim(),
             Correo = correoNormalizado,
             Contrasena = _passwordService.HashPassword(model.Contrasena),
             Puntos = 0,
-            Rol = existeAdministrador ? UsuarioRoles.Usuario : UsuarioRoles.Administrador
+            Rol = UsuarioRoles.Usuario
         };
 
         try

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProyectoEcoCycle.Components.Data;
 using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Shared.Domain;
@@ -11,26 +11,26 @@ namespace ProyectoEcoCycle.Repositories
 
         public PuntoRecoleccionRepository(IDbContextFactory<EcocycleDBContext> factory)
         {
-            this._db = factory.CreateDbContext();
-
+            _db = factory.CreateDbContext();
         }
 
         public async Task<PuntoRecoleccion> AddPuntoRecoleccionAsync(PuntoRecoleccion puntoRecoleccion)
         {
             var addedEntity = await _db.PuntosRecoleccion.AddAsync(puntoRecoleccion);
-
             await _db.SaveChangesAsync();
             return addedEntity.Entity;
         }
 
         public async Task DeletePuntoRecoleccionAsync(int puntoRecoleccionId)
         {
-            var foundPunto = await _db.PuntosRecoleccion.FirstOrDefaultAsync(e => e.IdPunto.Equals(puntoRecoleccionId));
+            var foundPunto = await _db.PuntosRecoleccion
+                .FirstOrDefaultAsync(e => e.IdPunto == puntoRecoleccionId);
 
             if (foundPunto is null)
             {
                 return;
             }
+
             _db.PuntosRecoleccion.Remove(foundPunto);
             await _db.SaveChangesAsync();
         }
@@ -42,19 +42,34 @@ namespace ProyectoEcoCycle.Repositories
 
         public async Task<IEnumerable<PuntoRecoleccion>> GetAllPuntoRecoleccionAsync()
         {
-            return await _db.PuntosRecoleccion.ToListAsync();
+            return await _db.PuntosRecoleccion
+                .AsNoTracking()
+                .OrderBy(p => p.Direccion)
+                .ToListAsync();
         }
 
-        public async Task<PuntoRecoleccion> GetPuntoRecoleccionByIdAsync(int puntoRecoleccionId)
+        public async Task<PuntoRecoleccion?> GetPuntoRecoleccionByIdAsync(int puntoRecoleccionId)
         {
-            return await _db.PuntosRecoleccion.FirstOrDefaultAsync(em => em.IdPunto.Equals(puntoRecoleccionId));
+            return await _db.PuntosRecoleccion
+                .FirstOrDefaultAsync(em => em.IdPunto == puntoRecoleccionId);
         }
 
         public async Task<PuntoRecoleccion> UpdatePuntoRecoleccionAsync(PuntoRecoleccion puntoRecoleccion)
         {
-            var foundPunto = await _db.PuntosRecoleccion.FirstOrDefaultAsync(e => e.IdPunto.Equals(puntoRecoleccion.IdPunto));
+            var foundPunto = await _db.PuntosRecoleccion
+                .FirstOrDefaultAsync(e => e.IdPunto == puntoRecoleccion.IdPunto);
+
+            if (foundPunto is null)
+            {
+                return puntoRecoleccion;
+            }
+
+            foundPunto.Direccion = puntoRecoleccion.Direccion;
+            foundPunto.UbicacionGps = puntoRecoleccion.UbicacionGps;
+            foundPunto.IdEmpresa = puntoRecoleccion.IdEmpresa;
+
             await _db.SaveChangesAsync();
-            return null;
+            return foundPunto;
         }
     }
 }
