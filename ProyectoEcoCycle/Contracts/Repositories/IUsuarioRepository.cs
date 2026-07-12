@@ -17,5 +17,7 @@ namespace ProyectoEcoCycle.Contracts.Repositories
         Task<Usuario> UpdateUsuarioAsync(Usuario usuario);
 
         Task DeleteUsuarioAsync(int usuarioId);
+
+        Task CambiarPasswordAsync(int idUsuario, string passwordHash);
     }
 }

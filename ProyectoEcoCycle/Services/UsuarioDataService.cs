@@ -160,4 +160,11 @@ public class UsuarioDataService : IUsuarioDataService
 
         return AuthResult.Ok(usuarioActualizado, $"El rol de {usuarioActualizado.Nombre} fue actualizado a {rolNormalizado}.");
     }
+
+    public async Task CambiarPasswordAsync(int idUsuario, string passwordHash)
+    {
+        string hash = _passwordService.HashPassword(passwordHash);
+
+        await _repository.CambiarPasswordAsync(idUsuario, hash);
+    }
 }

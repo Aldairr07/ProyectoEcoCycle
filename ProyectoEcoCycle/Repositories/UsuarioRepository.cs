@@ -83,5 +83,18 @@ namespace ProyectoEcoCycle.Repositories
             await _db.SaveChangesAsync();
             return foundUsuario;
         }
+
+        public async Task CambiarPasswordAsync(int idUsuario, string passwordHash)
+        {
+            var usuario = await _db.Usuarios
+                   .FirstOrDefaultAsync(x => x.IdUsuario == idUsuario);
+
+            if (usuario == null)
+                return;
+
+            usuario.Contrasena = passwordHash;
+
+            await _db.SaveChangesAsync();
+        }
     }
 }
