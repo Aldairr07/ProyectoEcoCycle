@@ -1,0 +1,329 @@
+﻿@rendermode InteractiveServer
+@using ProyectoEcoCycle.Services
+@inject AuthSessionService AuthSession
+@implements IDisposable
+
+<nav class="navbar navbar-expand-lg eco-navbar">
+
+    <div class="container-fluid">
+
+        <NavLink class="navbar-brand eco-logo" href="/home">
+            ♻ EcoCycle
+        </NavLink>
+
+        <ul class="navbar-nav me-auto d-flex flex-row">
+
+            <li class="nav-item">
+                <NavLink class="nav-link text-white" href="/home">
+                    Inicio
+                </NavLink>
+            </li>
+
+            @if (AuthSession.EstaAutenticado)
+            {
+
+                @*======================= USUARIO =======================*@
+
+                @if (AuthSession.RolActual == "Usuario")
+                {
+
+                    <li class="nav-item eco-dropdown">
+
+                        <button class="eco-button"
+                                @onclick="ToggleUsuario">
+
+                            👤 Usuario
+                            <span class="ms-1">
+                                @(mostrarUsuario ? "▲" : "▼")
+                            </span>
+
+                        </button>
+
+                        @if (mostrarUsuario)
+                        {
+
+                            <div class="eco-menu">
+
+                                <NavLink href="/perfil" class="eco-item">
+                                    Mi Perfil
+                                </NavLink>
+
+                                <NavLink href="/donar" class="eco-item">
+                                    Donar Material
+                                </NavLink>
+
+                                <NavLink href="/mis-donaciones" class="eco-item">
+                                    Mis Donaciones
+                                </NavLink>
+
+                                <NavLink href="/puntos" class="eco-item">
+                                    Mis Puntos
+                                </NavLink>
+
+                                <NavLink href="/recompensas" class="eco-item">
+                                    Recompensas
+                                </NavLink>
+
+                            </div>
+
+                        }
+
+                    </li>
+
+                }
+
+                @*======================= RECOLECTOR =======================*@
+
+                @if (AuthSession.RolActual == "Recolector")
+                {
+
+                    <li class="nav-item eco-dropdown">
+
+                        <button class="eco-button"
+                                @onclick="ToggleRecolector">
+
+                            🚛 Recolector
+                            <span class="ms-1">
+                                @(mostrarRecolector ? "▲" : "▼")
+                            </span>
+
+                        </button>
+
+                        @if (mostrarRecolector)
+                        {
+
+                            <div class="eco-menu">
+
+                                <NavLink href="/recolector/perfil"
+                                         class="eco-item">
+
+                                    Perfil
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/solicitudes"
+                                         class="eco-item">
+
+                                    Solicitudes
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/recolecciones"
+                                         class="eco-item">
+
+                                    Recolecciones
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/historial"
+                                         class="eco-item">
+
+                                    Historial
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/reportes"
+                                         class="eco-item">
+
+                                    Reportes
+
+                                </NavLink>
+
+                            </div>
+
+                        }
+
+                    </li>
+
+                }
+
+                @*======================= ADMIN =======================*@
+
+                @if (AuthSession.EsAdministrador)
+                {
+
+                    <li class="nav-item eco-dropdown">
+
+                        <button class="eco-button"
+                                @onclick="ToggleAdmin">
+
+                            👑 Administración
+
+                            <span class="ms-1">
+                                @(mostrarAdmin ? "▲" : "▼")
+                            </span>
+
+                        </button>
+
+                        @if (mostrarAdmin)
+                        {
+
+                            <div class="eco-menu">
+
+                                <NavLink href="/admin/dashboard"
+                                         class="eco-item">
+                                    Dashboard
+                                </NavLink>
+
+                                <NavLink href="/admin/usuarios"
+                                         class="eco-item">
+                                    Usuarios
+                                </NavLink>
+
+                                <NavLink href="/admin/recolectores"
+                                         class="eco-item">
+                                    Recolectores
+                                </NavLink>
+
+                                <NavLink href="/admin/materiales"
+                                         class="eco-item">
+                                    Materiales
+                                </NavLink>
+
+                                <NavLink href="/admin/donaciones"
+                                         class="eco-item">
+                                    Donaciones
+                                </NavLink>
+
+                                <NavLink href="/admin/recompensas"
+                                         class="eco-item">
+                                    Recompensas
+                                </NavLink>
+
+                                <NavLink href="/admin/reportes"
+                                         class="eco-item">
+                                    Reportes
+                                </NavLink>
+
+                                <NavLink href="/admin/configuracion"
+                                         class="eco-item">
+                                    Configuración
+                                </NavLink>
+
+                            </div>
+
+                        }
+
+                    </li>
+
+                }
+
+            }
+
+        </ul>
+
+        @if (AuthSession.EstaAutenticado)
+        {
+
+            <div class="eco-dropdown">
+
+                <button class="eco-button"
+                        @onclick="TogglePerfil">
+
+                    👤 @AuthSession.UsuarioActual?.Nombre
+
+                    <span class="ms-1">
+
+                        @(mostrarPerfil ? "▲" : "▼")
+
+                    </span>
+
+                </button>
+
+                @if (mostrarPerfil)
+                {
+
+                    <div class="eco-menu eco-right">
+
+                        <NavLink href="/perfil"
+                                 class="eco-item">
+
+                            Mi Perfil
+
+                        </NavLink>
+
+                        <NavLink href="/configuracion"
+                                 class="eco-item">
+
+                            Configuración
+
+                        </NavLink>
+
+                        <NavLink href="/logout"
+                                 class="eco-item text-danger">
+
+                            Cerrar sesión
+
+                        </NavLink>
+
+                    </div>
+
+                }
+
+            </div>
+
+        }
+
+    </div>
+
+</nav>
+
+@code {
+
+    private bool mostrarUsuario = false;
+    private bool mostrarRecolector = false;
+    private bool mostrarAdmin = false;
+    private bool mostrarPerfil = false;
+
+    private void CerrarTodos()
+    {
+        mostrarUsuario = false;
+        mostrarRecolector = false;
+        mostrarAdmin = false;
+        mostrarPerfil = false;
+    }
+
+    private void ToggleUsuario()
+    {
+        bool estado = !mostrarUsuario;
+        CerrarTodos();
+        mostrarUsuario = estado;
+    }
+
+    private void ToggleRecolector()
+    {
+        bool estado = !mostrarRecolector;
+        CerrarTodos();
+        mostrarRecolector = estado;
+    }
+
+    private void ToggleAdmin()
+    {
+        bool estado = !mostrarAdmin;
+        CerrarTodos();
+        mostrarAdmin = estado;
+    }
+
+    private void TogglePerfil()
+    {
+        bool estado = !mostrarPerfil;
+        CerrarTodos();
+        mostrarPerfil = estado;
+    }
+
+    protected override void OnInitialized()
+    {
+        AuthSession.OnChange += Actualizar;
+    }
+
+    private void Actualizar()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AuthSession.OnChange -= Actualizar;
+    }
+
+}
