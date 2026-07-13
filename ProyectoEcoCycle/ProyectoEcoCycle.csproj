@@ -24,4 +24,8 @@
     <ProjectReference Include="..\ProyectoEcoCycle.Shared\ProyectoEcoCycle.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Migrations\" />
+  </ItemGroup>
+
 </Project>

@@ -1,72 +1,348 @@
 @page "/puntos-recoleccion"
 @rendermode InteractiveServer
+@using ProyectoEcoCycle.Contracts.Services
 @using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
 @inject AuthSessionService AuthSession
+@inject IPuntoRecoleccionDataService PuntoService
+@inject IEmpresaRecolectoraDataService EmpresaService
+@inject NavigationManager Navigation
 
 <PageTitle>Puntos de recolección</PageTitle>
 
-<div class="visual-page container-fluid py-4">
-    <div class="visual-hero collection-hero mb-4">
-        <div>
-            <span class="badge bg-light text-success mb-2">Vista previa</span>
-            <h1 class="fw-bold mb-2">Puntos de recolección</h1>
-            <p class="mb-0">Interfaz visual preparada para consultar ubicaciones, horarios y materiales aceptados.</p>
+@if (!AuthSession.EstaAutenticado)
+{
+    <div class="eco-page container-fluid py-4">
+        <div class="alert alert-warning shadow-sm border-0">
+            Debes iniciar sesión para consultar los puntos de recolección.
+            <a href="/login" class="alert-link">Ir al login</a>
         </div>
-        <div class="visual-hero-icon">📍</div>
     </div>
+}
+else
+{
+    <div class="eco-page container-fluid py-4">
+        <div class="eco-hero points-hero mb-4">
+            <div>
+                <span class="badge bg-light text-success mb-2">@(AuthSession.EsAdministrador ? "Administración" : "Usuario")</span>
+                <h1 class="fw-bold mb-2">Puntos de recolección</h1>
+                <p class="mb-0">
+                    Consulta ubicaciones registradas. Los administradores pueden agregar, editar y eliminar puntos.
+                </p>
+            </div>
+            <div class="eco-hero-icon">📍</div>
+        </div>
 
-    <div class="alert alert-info border-0 shadow-sm">
-        Esta sección es solo visual por el momento. Más adelante aquí se podrán conectar los datos reales de la tabla de puntos de recolección.
-    </div>
+        @if (!string.IsNullOrWhiteSpace(MensajeExito))
+        {
+            <div class="alert alert-success border-0 shadow-sm">@MensajeExito</div>
+        }
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-8">
-            <div class="input-group shadow-sm">
-                <span class="input-group-text bg-white">🔎</span>
-                <input class="form-control" placeholder="Buscar por ciudad, colonia o material" disabled />
-                <button class="btn btn-success" disabled>Buscar</button>
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div class="alert alert-danger border-0 shadow-sm">@MensajeError</div>
+        }
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-8">
+                <div class="input-group shadow-sm">
+                    <span class="input-group-text bg-white">🔎</span>
+                    <input class="form-control" placeholder="Buscar por dirección, GPS o empresa"
+                           @bind="Filtro" @bind:event="oninput" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <span>📌</span>
+                    <div>
+                        <p class="text-muted mb-0">Puntos registrados</p>
+                        <h3 class="fw-bold mb-0">@PuntosFiltrados.Count()</h3>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <select class="form-select shadow-sm" disabled>
-                <option>Filtrar por material</option>
-                <option>Plástico</option>
-                <option>Cartón</option>
-                <option>Vidrio</option>
-                <option>Metal</option>
-            </select>
-        </div>
-    </div>
 
-    <div class="row g-4">
-        @foreach (var punto in PuntosDemo)
+        @if (AuthSession.EsAdministrador)
         {
-            <div class="col-lg-4 col-md-6">
-                <div class="visual-card h-100">
-                    <div class="visual-card-map">🗺️</div>
-                    <div class="p-4">
-                        <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                            <h4 class="fw-bold mb-0">@punto.Nombre</h4>
-                            <span class="badge bg-success-subtle text-success">@punto.Estado</span>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-4">
+                    <div class="eco-card h-100">
+                        <h4 class="fw-bold mb-3">Empresa recolectora</h4>
+                        <p class="text-muted small">Primero registra una empresa para poder asignarla a un punto.</p>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nombre de empresa</label>
+                            <input class="form-control" @bind="EmpresaForm.Nombre" placeholder="Ej. EcoCycle Centro" />
                         </div>
-                        <p class="text-muted mb-2">@punto.Direccion</p>
-                        <p class="mb-2"><strong>Horario:</strong> @punto.Horario</p>
-                        <p class="mb-3"><strong>Materiales:</strong> @punto.Materiales</p>
-                        <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
+
+                        <div class="mb-3">
+                            <label class="form-label">Capacidad</label>
+                            <input type="number" step="0.01" class="form-control" @bind="EmpresaForm.Capacidad" />
+                        </div>
+
+                        <button class="btn btn-success w-100" @onclick="GuardarEmpresaAsync" disabled="@GuardandoEmpresa">
+                            @(GuardandoEmpresa ? "Guardando..." : "Agregar empresa")
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="eco-card h-100">
+                        <h4 class="fw-bold mb-3">@(EditandoPunto ? "Editar punto" : "Agregar punto")</h4>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Dirección</label>
+                                <input class="form-control" @bind="PuntoForm.Direccion" placeholder="Av. Principal #120" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Ubicación GPS</label>
+                                <input class="form-control" @bind="PuntoForm.UbicacionGps" placeholder="25.5421, -103.4068" />
+                            </div>
+
+                            <div class="col-md-8">
+                                <label class="form-label">Empresa</label>
+                                <select class="form-select" @bind="PuntoForm.IdEmpresa">
+                                    <option value="0">Selecciona una empresa</option>
+                                    @foreach (var empresa in Empresas)
+                                    {
+                                        <option value="@empresa.IdEmpresa">@empresa.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 d-flex align-items-end gap-2">
+                                <button class="btn btn-success flex-fill" @onclick="GuardarPuntoAsync" disabled="@GuardandoPunto">
+                                    @(GuardandoPunto ? "Guardando..." : EditandoPunto ? "Actualizar" : "Guardar")
+                                </button>
+                                @if (EditandoPunto)
+                                {
+                                    <button class="btn btn-outline-secondary" @onclick="CancelarEdicion">Cancelar</button>
+                                }
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         }
+
+        @if (Cargando)
+        {
+            <div class="alert alert-info border-0 shadow-sm">Cargando puntos de recolección...</div>
+        }
+        else if (!PuntosFiltrados.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon">🗺️</div>
+                <h4>No hay puntos registrados</h4>
+                <p class="text-muted mb-0">Cuando el administrador agregue puntos, aparecerán aquí.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var punto in PuntosFiltrados)
+                {
+                    <div class="col-lg-4 col-md-6">
+                        <div class="eco-card point-card h-100">
+                            <div class="map-preview">🗺️</div>
+                            <div class="p-4">
+                                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                    <h4 class="fw-bold mb-0">@ObtenerEmpresa(punto.IdEmpresa)</h4>
+                                    <span class="badge bg-success-subtle text-success">Activo</span>
+                                </div>
+                                <p class="text-muted mb-2">@punto.Direccion</p>
+                                <p class="mb-3"><strong>GPS:</strong> @(string.IsNullOrWhiteSpace(punto.UbicacionGps) ? "Sin ubicación GPS" : punto.UbicacionGps)</p>
+
+                                @if (AuthSession.EsAdministrador)
+                                {
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-outline-success flex-fill" @onclick="() => EditarPunto(punto)">Editar</button>
+                                        <button class="btn btn-outline-danger flex-fill" @onclick="() => EliminarPuntoAsync(punto.IdPunto)">Eliminar</button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
     </div>
-</div>
+}
 
 @code {
-    private readonly List<PuntoDemo> PuntosDemo = new()
-    {
-        new("Centro EcoCycle", "Av. Principal #120, Centro", "Lunes a sábado, 8:00 a 17:00", "Plástico, cartón y vidrio", "Disponible"),
-        new("Módulo Universidad", "Zona universitaria, acceso norte", "Lunes a viernes, 9:00 a 15:00", "Papel, PET y aluminio", "Disponible"),
-        new("Punto Verde Sur", "Col. Jardines del Sur, parque comunitario", "Miércoles y sábado, 10:00 a 16:00", "Cartón, vidrio y metal", "Próximo")
-    };
+    private List<PuntoRecoleccion> Puntos { get; set; } = new();
+    private List<EmpresaRecolectora> Empresas { get; set; } = new();
+    private PuntoRecoleccion PuntoForm { get; set; } = new();
+    private EmpresaRecolectora EmpresaForm { get; set; } = new();
+    private string Filtro { get; set; } = string.Empty;
+    private string MensajeExito { get; set; } = string.Empty;
+    private string MensajeError { get; set; } = string.Empty;
+    private bool Cargando { get; set; }
+    private bool GuardandoPunto { get; set; }
+    private bool GuardandoEmpresa { get; set; }
+    private bool EditandoPunto => PuntoForm.IdPunto > 0;
 
-    private record PuntoDemo(string Nombre, string Direccion, string Horario, string Materiales, string Estado);
+    private IEnumerable<PuntoRecoleccion> PuntosFiltrados => Puntos.Where(p =>
+    {
+        if (string.IsNullOrWhiteSpace(Filtro))
+        {
+            return true;
+        }
+
+        var texto = Filtro.Trim().ToLower();
+        return p.Direccion.ToLower().Contains(texto)
+            || (p.UbicacionGps ?? string.Empty).ToLower().Contains(texto)
+            || ObtenerEmpresa(p.IdEmpresa).ToLower().Contains(texto);
+    });
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EstaAutenticado)
+        {
+            return;
+        }
+
+        await CargarDatosAsync();
+    }
+
+    private async Task CargarDatosAsync()
+    {
+        Cargando = true;
+        Empresas = (await EmpresaService.GetAllEmpresaRecolectoraAsync()).ToList();
+        Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
+        Cargando = false;
+    }
+
+    private async Task GuardarEmpresaAsync()
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para registrar empresas.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(EmpresaForm.Nombre))
+        {
+            MensajeError = "El nombre de la empresa es obligatorio.";
+            return;
+        }
+
+        if (EmpresaForm.Capacidad <= 0)
+        {
+            MensajeError = "La capacidad debe ser mayor a 0.";
+            return;
+        }
+
+        GuardandoEmpresa = true;
+        await EmpresaService.AddEmpresaRecolectoraAsync(new EmpresaRecolectora
+        {
+            Nombre = EmpresaForm.Nombre.Trim(),
+            Capacidad = EmpresaForm.Capacidad
+        });
+        GuardandoEmpresa = false;
+
+        EmpresaForm = new EmpresaRecolectora();
+        MensajeExito = "Empresa registrada correctamente.";
+        await CargarDatosAsync();
+    }
+
+    private async Task GuardarPuntoAsync()
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para guardar puntos de recolección.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PuntoForm.Direccion))
+        {
+            MensajeError = "La dirección del punto de recolección es obligatoria.";
+            return;
+        }
+
+        if (PuntoForm.IdEmpresa <= 0)
+        {
+            MensajeError = "Selecciona una empresa recolectora.";
+            return;
+        }
+
+        GuardandoPunto = true;
+
+        var punto = new PuntoRecoleccion
+        {
+            IdPunto = PuntoForm.IdPunto,
+            Direccion = PuntoForm.Direccion.Trim(),
+            UbicacionGps = (PuntoForm.UbicacionGps ?? string.Empty).Trim(),
+            IdEmpresa = PuntoForm.IdEmpresa
+        };
+
+        if (EditandoPunto)
+        {
+            await PuntoService.UpdatePuntoRecoleccionAsync(punto);
+            MensajeExito = "Punto de recolección actualizado correctamente.";
+        }
+        else
+        {
+            await PuntoService.AddPuntoRecoleccionAsync(punto);
+            MensajeExito = "Punto de recolección registrado correctamente.";
+        }
+
+        GuardandoPunto = false;
+        PuntoForm = new PuntoRecoleccion();
+        await CargarDatosAsync();
+    }
+
+    private void EditarPunto(PuntoRecoleccion punto)
+    {
+        LimpiarMensajes();
+        PuntoForm = new PuntoRecoleccion
+        {
+            IdPunto = punto.IdPunto,
+            Direccion = punto.Direccion,
+            UbicacionGps = punto.UbicacionGps,
+            IdEmpresa = punto.IdEmpresa
+        };
+    }
+
+    private void CancelarEdicion()
+    {
+        PuntoForm = new PuntoRecoleccion();
+        LimpiarMensajes();
+    }
+
+    private async Task EliminarPuntoAsync(int idPunto)
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para eliminar puntos de recolección.";
+            return;
+        }
+
+        await PuntoService.DeletePuntoRecoleccionAsync(idPunto);
+        MensajeExito = "Punto eliminado correctamente.";
+        await CargarDatosAsync();
+    }
+
+    private string ObtenerEmpresa(int idEmpresa)
+    {
+        return Empresas.FirstOrDefault(e => e.IdEmpresa == idEmpresa)?.Nombre ?? "Empresa no asignada";
+    }
+
+    private void LimpiarMensajes()
+    {
+        MensajeExito = string.Empty;
+        MensajeError = string.Empty;
+    }
 }

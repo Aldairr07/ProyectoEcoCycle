@@ -1,4 +1,4 @@
-﻿using ProyectoEcoCycle.Shared.Domain;
+using ProyectoEcoCycle.Shared.Domain;
 
 namespace ProyectoEcoCycle.Contracts.Repositories
 {
@@ -6,7 +6,7 @@ namespace ProyectoEcoCycle.Contracts.Repositories
     {
         Task<IEnumerable<EmpresaRecolectora>> GetAllEmpresaRecolectoraAsync();
 
-        Task<EmpresaRecolectora> GetEmpresaRecolectoraByIdAsync(int empresaRecolectoraId);
+        Task<EmpresaRecolectora?> GetEmpresaRecolectoraByIdAsync(int empresaRecolectoraId);
 
         Task<EmpresaRecolectora> AddEmpresaRecolectoraAsync(EmpresaRecolectora empresaRecolectora);
 

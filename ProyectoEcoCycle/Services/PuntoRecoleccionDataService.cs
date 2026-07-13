@@ -1,4 +1,4 @@
-﻿using ProyectoEcoCycle.Contracts.Repositories;
+using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Contracts.Services;
 using ProyectoEcoCycle.Shared.Domain;
 
@@ -26,7 +26,7 @@ public class PuntoRecoleccionDataService : IPuntoRecoleccionDataService
         return await _repository.GetAllPuntoRecoleccionAsync();
     }
 
-    public async Task<PuntoRecoleccion> GetPuntoRecoleccionByIdAsync(int puntoRecoleccionId)
+    public async Task<PuntoRecoleccion?> GetPuntoRecoleccionByIdAsync(int puntoRecoleccionId)
     {
         return await _repository.GetPuntoRecoleccionByIdAsync(puntoRecoleccionId);
     }

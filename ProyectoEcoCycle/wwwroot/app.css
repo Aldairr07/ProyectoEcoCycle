@@ -138,3 +138,152 @@ body {
     padding: 11px 14px;
     font-weight: 600;
 }
+/*==========================
+        NAVBAR ECOCYCLE
+===========================*/
+
+.eco-navbar {
+    background: linear-gradient(90deg,#198754,#157347);
+    padding: 12px 25px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.15);
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+.eco-logo {
+    color: white !important;
+    font-size: 1.6rem;
+    font-weight: bold;
+    text-decoration: none;
+    margin-right: 35px;
+}
+
+    .eco-logo:hover {
+        color: #d4ffd4 !important;
+    }
+
+.navbar-nav {
+    align-items: center;
+}
+
+.nav-item {
+    position: relative;
+    margin-right: 8px;
+}
+
+.nav-link {
+    color: white !important;
+    font-weight: 500;
+}
+
+    .nav-link:hover {
+        color: #d6ffd6 !important;
+    }
+
+/*==========================
+       BOTONES MENU
+===========================*/
+
+.eco-button {
+    background: none;
+    border: none;
+    color: white;
+    font-weight: 500;
+    padding: 8px 15px;
+    border-radius: 8px;
+    transition: .25s;
+}
+
+    .eco-button:hover {
+        background: rgba(255,255,255,.15);
+    }
+
+    .eco-button:focus {
+        outline: none;
+    }
+
+/*==========================
+      MENU DESPLEGABLE
+===========================*/
+
+.eco-dropdown {
+    position: relative;
+}
+
+.eco-menu {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    background: white;
+    width: 240px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.18);
+    overflow: hidden;
+    animation: ecoFade .25s;
+}
+
+.eco-right {
+    right: 0;
+    left: auto;
+}
+
+.eco-item {
+    display: block;
+    color: #333;
+    text-decoration: none;
+    padding: 13px 18px;
+    transition: .20s;
+    font-size: 15px;
+}
+
+    .eco-item:hover {
+        background: #198754;
+        color: white;
+    }
+
+    .eco-item.active {
+        background: #198754;
+        color: white;
+    }
+
+/*==========================
+      ANIMACION
+===========================*/
+
+@keyframes ecoFade {
+
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/*==========================
+      RESPONSIVE
+===========================*/
+
+@media(max-width:991px) {
+
+    .navbar-nav {
+        flex-direction: column !important;
+        align-items: flex-start;
+    }
+
+    .eco-dropdown {
+        width: 100%;
+    }
+
+    .eco-menu {
+        position: relative;
+        width: 100%;
+        top: 0;
+        margin-top: 5px;
+        margin-bottom: 10px;
+    }
+}

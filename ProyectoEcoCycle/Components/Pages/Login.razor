@@ -1,3 +1,4 @@
+@page "/"
 @page "/login"
 @rendermode InteractiveServer
 @using ProyectoEcoCycle.Contracts.Services
@@ -89,6 +90,6 @@
         }
 
         AuthSession.IniciarSesion(resultado.Usuario);
-        Navigation.NavigateTo("/", forceLoad: false);
+        Navigation.NavigateTo("/home", forceLoad: false);
     }
 }

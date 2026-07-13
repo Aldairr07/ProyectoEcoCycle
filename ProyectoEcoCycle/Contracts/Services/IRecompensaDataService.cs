@@ -1,4 +1,5 @@
-﻿using ProyectoEcoCycle.Shared.Domain;
+using ProyectoEcoCycle.Models;
+using ProyectoEcoCycle.Shared.Domain;
 
 namespace ProyectoEcoCycle.Contracts.Services
 {
@@ -6,7 +7,7 @@ namespace ProyectoEcoCycle.Contracts.Services
     {
         Task<IEnumerable<Recompensa>> GetAllRecompensaAsync();
 
-        Task<Recompensa> GetRecompensaByIdAsync(int recompensaId);
+        Task<Recompensa?> GetRecompensaByIdAsync(int recompensaId);
 
         Task<Recompensa> AddRecompensaAsync(Recompensa recompensa);
 
@@ -14,5 +15,6 @@ namespace ProyectoEcoCycle.Contracts.Services
 
         Task DeleteRecompensaAsync(int recompensaId);
 
+        Task<AuthResult> CanjearRecompensaAsync(int usuarioId, int recompensaId);
     }
 }

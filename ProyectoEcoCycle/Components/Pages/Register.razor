@@ -87,7 +87,7 @@
 
                     <div class="text-center mt-4">
                         <span class="text-muted">¿Ya tienes cuenta?</span>
-                        <NavLink href="login" class="fw-semibold text-success text-decoration-none"> Inicia sesión</NavLink>
+                        <NavLink href="/login" class="fw-semibold text-success text-decoration-none"> Inicia sesión</NavLink>
                     </div>
                 </div>
             </div>
@@ -120,6 +120,6 @@
         // Se inicia sesión automáticamente después del registro.
         AuthSession.IniciarSesion(resultado.Usuario);
         MensajeExito = resultado.Message;
-        Navigation.NavigateTo("/", forceLoad: false);
+        Navigation.NavigateTo("/home", forceLoad: false);
     }
 }

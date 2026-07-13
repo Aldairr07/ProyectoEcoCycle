@@ -24,5 +24,7 @@ namespace ProyectoEcoCycle.Contracts.Services
         Task<AuthResult> IniciarSesionAsync(LoginModel model);
 
         Task<AuthResult> CambiarRolAsync(int usuarioId, string nuevoRol);
+        Task CambiarPasswordAsync(int idUsuario, string passwordHash);
+
     }
 }

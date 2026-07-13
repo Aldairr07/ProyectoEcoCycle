@@ -1,4 +1,4 @@
-﻿@page "/admin/roles"
+@page "/admin/roles"
 @rendermode InteractiveServer
 @using ProyectoEcoCycle.Contracts.Services
 @using ProyectoEcoCycle.Services
@@ -153,8 +153,8 @@
         </div>
 
         <div class="alert alert-info mt-4 shadow-sm border-0">
-            <strong>Nota:</strong> El primer usuario registrado se asigna como Administrador si todavía no existe ningún administrador.
-            Los demás usuarios nuevos quedan como Usuario normal.
+            <strong>Nota:</strong> El proyecto crea una cuenta administradora inicial desde <code>appsettings.Development.json</code>.
+            Los usuarios registrados desde la interfaz quedan como Usuario normal.
         </div>
     }
 </div>
