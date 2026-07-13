@@ -1,4 +1,4 @@
-﻿namespace ProyectoEcoCycle.Components.Data
+namespace ProyectoEcoCycle.Components.Data
 {
     using Microsoft.EntityFrameworkCore;
     using ProyectoEcoCycle.Shared.Domain;
@@ -136,12 +136,31 @@
                       .ValueGeneratedOnAdd();
 
                 entity.Property(e => e.Fecha)
-                      .HasColumnType("date")
+                      .HasColumnType("datetime2")
                       .IsRequired();
 
                 entity.Property(e => e.Estado)
                       .HasMaxLength(50)
-                      .IsRequired();
+                      .IsRequired()
+                      .HasDefaultValue(EntregaEstados.Pendiente);
+
+                entity.Property(e => e.PuntosCalculados)
+                      .IsRequired()
+                      .HasDefaultValue(0);
+
+                entity.Property(e => e.Observaciones)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
+
+                entity.Property(e => e.FechaRevision)
+                      .HasColumnType("datetime2");
+
+                entity.Property(e => e.IdAdministradorRevision)
+                      .IsRequired(false);
+
+                entity.Property(e => e.ComentarioRevision)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
 
                 entity.Property(e => e.IdUsuario)
                       .IsRequired();

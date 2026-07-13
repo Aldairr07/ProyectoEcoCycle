@@ -1,0 +1,260 @@
+@page "/donar"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+
+<PageTitle>Donar material</PageTitle>
+
+<div class="container py-4 donate-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="donate-hero mb-4">
+                <div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Donación de materiales</span>
+                    <h1 class="fw-bold mb-2">Donar material reciclable</h1>
+                    <p class="mb-0 text-muted">Registra tu entrega. Los puntos se calculan automáticamente, pero se acreditan hasta que un administrador confirme la donación.</p>
+                </div>
+                <div class="points-preview">
+                    <span>Mis puntos</span>
+                    <strong>@(AuthSession.UsuarioActual?.Puntos ?? 0)</strong>
+                </div>
+            </div>
+
+            @if (!AuthSession.EstaAutenticado)
+            {
+                <div class="alert alert-warning shadow-sm border-0">
+                    Debes iniciar sesión para registrar una donación.
+                    <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+                </div>
+            }
+            else if (AuthSession.EsAdministrador)
+            {
+                <div class="alert alert-info shadow-sm border-0">
+                    Estás usando una cuenta administradora. Para probar el registro de donaciones, entra con una cuenta de usuario normal.
+                </div>
+            }
+            else
+            {
+                @if (!string.IsNullOrWhiteSpace(Mensaje))
+                {
+                    <div class="alert @(EsExito ? "alert-success" : "alert-danger") shadow-sm border-0">@Mensaje</div>
+                }
+
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card shadow-sm border-0 rounded-4">
+                            <div class="card-body p-4">
+                                <h4 class="fw-bold mb-3">Datos de la entrega</h4>
+
+                                <EditForm Model="Formulario" OnValidSubmit="RegistrarDonacionAsync">
+                                    <DataAnnotationsValidator />
+                                    <ValidationSummary />
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Tipo de material</label>
+                                        <InputSelect class="form-select" @bind-Value="Formulario.TipoMaterial">
+                                            @foreach (var material in Materiales)
+                                            {
+                                                <option value="@material.Tipo">@material.Tipo (@material.PuntosPorKg puntos/kg)</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => Formulario.TipoMaterial)" />
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Peso en kilos</label>
+                                        <InputNumber class="form-control" @bind-Value="Formulario.Peso" />
+                                        <small class="text-muted">Ejemplo: 2.5 kg</small>
+                                        <ValidationMessage For="@(() => Formulario.Peso)" />
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-semibold">Observaciones</label>
+                                        <InputTextArea class="form-control" rows="3" @bind-Value="Formulario.Observaciones" placeholder="Opcional: describe el material, estado, lugar de entrega, etc." />
+                                        <ValidationMessage For="@(() => Formulario.Observaciones)" />
+                                    </div>
+
+                                    <button class="btn btn-success w-100 py-2 fw-semibold" type="submit" disabled="@Guardando">
+                                        @(Guardando ? "Registrando..." : "Registrar donación pendiente")
+                                    </button>
+                                </EditForm>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="card shadow-sm border-0 rounded-4 mb-3">
+                            <div class="card-body p-4 text-center">
+                                <div class="preview-icon">♻️</div>
+                                <p class="text-muted mb-1">Puntos estimados</p>
+                                <h2 class="fw-bold text-success mb-1">@PuntosEstimados</h2>
+                                <p class="small text-muted mb-0">Estos puntos quedan pendientes hasta aprobación del administrador.</p>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm border-0 rounded-4">
+                            <div class="card-body p-4">
+                                <h5 class="fw-bold mb-3">Tabla de puntos</h5>
+                                @foreach (var material in Materiales)
+                                {
+                                    <div class="d-flex justify-content-between border-bottom py-2">
+                                        <span>@material.Tipo</span>
+                                        <strong>@material.PuntosPorKg pts/kg</strong>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .donate-hero {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: center;
+        background: white;
+        border-radius: 24px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,.06);
+    }
+
+    .points-preview {
+        min-width: 135px;
+        background: #e8f5ee;
+        border-radius: 18px;
+        padding: 1rem;
+        text-align: center;
+        color: #198754;
+    }
+
+    .points-preview span {
+        display: block;
+        font-size: .85rem;
+    }
+
+    .points-preview strong {
+        display: block;
+        font-size: 2rem;
+        line-height: 1;
+    }
+
+    .preview-icon {
+        font-size: 3rem;
+    }
+
+    @@media (max-width: 768px) {
+        .donate-hero {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .points-preview {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private DonacionForm Formulario { get; set; } = new();
+    private bool Guardando { get; set; }
+    private string Mensaje { get; set; } = string.Empty;
+    private bool EsExito { get; set; }
+
+    private List<MaterialPuntos> Materiales { get; } = new()
+    {
+        new("Plástico", 10),
+        new("Aluminio", 20),
+        new("Papel", 5),
+        new("Cartón", 6),
+        new("Vidrio", 8),
+        new("Electrónico", 30),
+        new("Otro", 3)
+    };
+
+    private int PuntosEstimados => CalcularPuntos(Formulario.TipoMaterial, Formulario.Peso);
+
+    private int CalcularPuntos(string tipoMaterial, double peso)
+    {
+        if (peso <= 0)
+        {
+            return 0;
+        }
+
+        var puntosPorKg = Materiales.FirstOrDefault(m => m.Tipo == tipoMaterial)?.PuntosPorKg ?? 0;
+        return Math.Max(0, (int)Math.Round(peso * puntosPorKg, MidpointRounding.AwayFromZero));
+    }
+
+    private async Task RegistrarDonacionAsync()
+    {
+        Mensaje = string.Empty;
+        EsExito = false;
+
+        if (AuthSession.UsuarioActual is null)
+        {
+            Mensaje = "Debes iniciar sesión para registrar una donación.";
+            return;
+        }
+
+        var puntos = CalcularPuntos(Formulario.TipoMaterial, Formulario.Peso);
+
+        if (puntos <= 0)
+        {
+            Mensaje = "El peso debe ser mayor a 0 para calcular puntos.";
+            return;
+        }
+
+        Guardando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var material = new MaterialReciclable
+        {
+            Tipo = Formulario.TipoMaterial,
+            Peso = Formulario.Peso
+        };
+
+        db.MaterialesReciclables.Add(material);
+        await db.SaveChangesAsync();
+
+        var entrega = new Entrega
+        {
+            Fecha = DateTime.Now,
+            Estado = EntregaEstados.Pendiente,
+            IdUsuario = AuthSession.UsuarioActual.IdUsuario,
+            IdMaterial = material.IdMaterial,
+            PuntosCalculados = puntos,
+            Observaciones = Formulario.Observaciones?.Trim() ?? string.Empty
+        };
+
+        db.Entregas.Add(entrega);
+        await db.SaveChangesAsync();
+
+        Guardando = false;
+        EsExito = true;
+        Mensaje = $"Donación registrada como pendiente. Si el administrador la aprueba, recibirás {puntos} puntos.";
+        Formulario = new DonacionForm();
+    }
+
+    private record MaterialPuntos(string Tipo, int PuntosPorKg);
+
+    private class DonacionForm
+    {
+        [Required(ErrorMessage = "Selecciona un tipo de material.")]
+        public string TipoMaterial { get; set; } = "Plástico";
+
+        [Range(0.01, 10000, ErrorMessage = "El peso debe ser mayor a 0.")]
+        public double Peso { get; set; } = 1;
+
+        [MaxLength(300, ErrorMessage = "Las observaciones no pueden superar 300 caracteres.")]
+        public string Observaciones { get; set; } = string.Empty;
+    }
+}

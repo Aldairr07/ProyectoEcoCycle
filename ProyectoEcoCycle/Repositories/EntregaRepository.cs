@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProyectoEcoCycle.Components.Data;
 using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Shared.Domain;
@@ -51,9 +51,25 @@ namespace ProyectoEcoCycle.Repositories
 
         public async Task<Entrega> UpdateEntregaAsync(Entrega entrega)
         {
-            var foundEmployee = await _db.Entregas.FirstOrDefaultAsync(e => e.IdEntrega.Equals(entrega.IdEntrega));
+            var foundEntrega = await _db.Entregas.FirstOrDefaultAsync(e => e.IdEntrega.Equals(entrega.IdEntrega));
+
+            if (foundEntrega is null)
+            {
+                return entrega;
+            }
+
+            foundEntrega.Fecha = entrega.Fecha;
+            foundEntrega.Estado = entrega.Estado;
+            foundEntrega.IdUsuario = entrega.IdUsuario;
+            foundEntrega.IdMaterial = entrega.IdMaterial;
+            foundEntrega.PuntosCalculados = entrega.PuntosCalculados;
+            foundEntrega.Observaciones = entrega.Observaciones;
+            foundEntrega.FechaRevision = entrega.FechaRevision;
+            foundEntrega.IdAdministradorRevision = entrega.IdAdministradorRevision;
+            foundEntrega.ComentarioRevision = entrega.ComentarioRevision;
+
             await _db.SaveChangesAsync();
-            return null;
+            return foundEntrega;
         }
     }
 }
