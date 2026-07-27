@@ -14,7 +14,7 @@
         <div>
             <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Panel administrativo</span>
             <h1 class="fw-bold mb-1">Administrar donaciones</h1>
-            <p class="text-muted mb-0">Confirma o rechaza las entregas registradas por los usuarios.</p>
+            <p class="text-muted mb-0">Confirma, rechaza o corrige el peso de las entregas registradas por los usuarios.</p>
         </div>
         <button class="btn btn-outline-success" @onclick="CargarDonacionesAsync" disabled="@(Cargando || !AuthSession.EsAdministrador)">
             @(Cargando ? "Actualizando..." : "Actualizar")
@@ -91,8 +91,8 @@
                                     <th>Fecha</th>
                                     <th>Usuario</th>
                                     <th>Material</th>
-                                    <th>Peso</th>
-                                    <th>Puntos</th>
+                                    <th>Peso admin</th>
+                                    <th>Puntos calculados</th>
                                     <th>Estado</th>
                                     <th>Observaciones</th>
                                     <th>Comentario admin</th>
@@ -108,9 +108,40 @@
                                             <div class="fw-semibold">@donacion.NombreUsuario</div>
                                             <small class="text-muted">@donacion.CorreoUsuario</small>
                                         </td>
-                                        <td>@donacion.TipoMaterial</td>
-                                        <td>@donacion.Peso.ToString("0.##") kg</td>
-                                        <td><strong class="text-success">@donacion.PuntosCalculados</strong></td>
+                                        <td>
+                                            <div class="fw-semibold">@donacion.TipoMaterial</div>
+                                            <small class="text-muted">@PuntosPorKg(donacion.TipoMaterial) pts/kg</small>
+                                        </td>
+                                        <td style="min-width:185px;">
+                                            @if (donacion.Estado == EntregaEstados.Pendiente)
+                                            {
+                                                <div class="input-group input-group-sm">
+                                                    <input type="number"
+                                                           min="0.01"
+                                                           step="0.01"
+                                                           class="form-control"
+                                                           @bind-value="donacion.PesoEditable"
+                                                           @bind-value:event="oninput" />
+                                                    <span class="input-group-text">kg</span>
+                                                </div>
+                                                <small class="text-muted d-block mt-1">Usuario reportó: @donacion.PesoRegistrado.ToString("0.##") kg</small>
+                                            }
+                                            else
+                                            {
+                                                <span>@donacion.Peso.ToString("0.##") kg</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (donacion.Estado == EntregaEstados.Pendiente)
+                                            {
+                                                <strong class="text-success">@CalcularPuntos(donacion.TipoMaterial, donacion.PesoEditable)</strong>
+                                                <small class="text-muted d-block">Se aplicarán al aprobar</small>
+                                            }
+                                            else
+                                            {
+                                                <strong class="text-success">@donacion.PuntosCalculados</strong>
+                                            }
+                                        </td>
                                         <td><span class="badge rounded-pill @ClaseEstado(donacion.Estado)">@donacion.Estado</span></td>
                                         <td>@(string.IsNullOrWhiteSpace(donacion.Observaciones) ? "—" : donacion.Observaciones)</td>
                                         <td style="min-width:220px;">
@@ -126,10 +157,13 @@
                                         <td class="text-end" style="min-width:220px;">
                                             @if (donacion.Estado == EntregaEstados.Pendiente)
                                             {
-                                                <button class="btn btn-success btn-sm me-2" disabled="@donacion.Procesando" @onclick="() => AprobarAsync(donacion)">
+                                                <button class="btn btn-outline-primary btn-sm me-2 mb-1" disabled="@donacion.Procesando" @onclick="() => GuardarAjustePesoAsync(donacion)">
+                                                    Guardar peso
+                                                </button>
+                                                <button class="btn btn-success btn-sm me-2 mb-1" disabled="@donacion.Procesando" @onclick="() => AprobarAsync(donacion)">
                                                     Aprobar
                                                 </button>
-                                                <button class="btn btn-outline-danger btn-sm" disabled="@donacion.Procesando" @onclick="() => RechazarAsync(donacion)">
+                                                <button class="btn btn-outline-danger btn-sm mb-1" disabled="@donacion.Procesando" @onclick="() => RechazarAsync(donacion)">
                                                     Rechazar
                                                 </button>
                                             }
@@ -160,6 +194,7 @@
     }
     .stat-card span { display:block; color:#6c757d; }
     .stat-card strong { font-size:1.8rem; color:#198754; }
+    .admin-donations input[type=number] { min-width: 85px; }
 </style>
 
 @code {
@@ -209,10 +244,13 @@
                 Fecha = entrega.Fecha,
                 Estado = entrega.Estado,
                 IdUsuario = usuario.IdUsuario,
+                IdMaterial = material.IdMaterial,
                 NombreUsuario = usuario.Nombre,
                 CorreoUsuario = usuario.Correo,
                 TipoMaterial = material.Tipo,
                 Peso = material.Peso,
+                PesoRegistrado = material.Peso,
+                PesoEditable = material.Peso,
                 PuntosCalculados = entrega.PuntosCalculados,
                 Observaciones = entrega.Observaciones,
                 FechaRevision = entrega.FechaRevision,
@@ -221,6 +259,67 @@
             }).ToListAsync();
 
         Cargando = false;
+    }
+
+    private async Task GuardarAjustePesoAsync(DonacionAdminDetalle donacion)
+    {
+        Mensaje = string.Empty;
+        EsExito = false;
+
+        if (AuthSession.UsuarioActual is null || !AuthSession.EsAdministrador)
+        {
+            Mensaje = "No tienes permisos para editar donaciones.";
+            return;
+        }
+
+        if (donacion.PesoEditable <= 0)
+        {
+            Mensaje = "El peso corregido debe ser mayor a 0 kg.";
+            return;
+        }
+
+        donacion.Procesando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var entrega = await db.Entregas.FirstOrDefaultAsync(e => e.IdEntrega == donacion.IdEntrega);
+
+        if (entrega is null)
+        {
+            donacion.Procesando = false;
+            Mensaje = "No se encontró la donación.";
+            return;
+        }
+
+        if (entrega.Estado != EntregaEstados.Pendiente)
+        {
+            donacion.Procesando = false;
+            Mensaje = "Solo se puede editar el peso de donaciones pendientes.";
+            await CargarDonacionesAsync();
+            return;
+        }
+
+        var material = await db.MaterialesReciclables.FirstOrDefaultAsync(m => m.IdMaterial == entrega.IdMaterial);
+
+        if (material is null)
+        {
+            donacion.Procesando = false;
+            Mensaje = "No se encontró el material asociado a la donación.";
+            return;
+        }
+
+        material.Peso = donacion.PesoEditable;
+        entrega.PuntosCalculados = CalcularPuntos(material.Tipo, material.Peso);
+
+        await db.SaveChangesAsync();
+
+        donacion.Peso = material.Peso;
+        donacion.PesoRegistrado = material.Peso;
+        donacion.PesoEditable = material.Peso;
+        donacion.PuntosCalculados = entrega.PuntosCalculados;
+        donacion.Procesando = false;
+
+        EsExito = true;
+        Mensaje = $"Peso actualizado a {material.Peso:0.##} kg. Los puntos quedaron recalculados a {entrega.PuntosCalculados}.";
     }
 
     private async Task AprobarAsync(DonacionAdminDetalle donacion)
@@ -264,6 +363,24 @@
             return;
         }
 
+        if (donacion.PesoEditable <= 0)
+        {
+            donacion.Procesando = false;
+            Mensaje = "El peso corregido debe ser mayor a 0 kg.";
+            return;
+        }
+
+        var material = await db.MaterialesReciclables.FirstOrDefaultAsync(m => m.IdMaterial == entrega.IdMaterial);
+
+        if (material is null)
+        {
+            donacion.Procesando = false;
+            Mensaje = "No se encontró el material asociado a la donación.";
+            return;
+        }
+
+        material.Peso = donacion.PesoEditable;
+        entrega.PuntosCalculados = CalcularPuntos(material.Tipo, material.Peso);
         entrega.Estado = nuevoEstado;
         entrega.FechaRevision = DateTime.Now;
         entrega.IdAdministradorRevision = AuthSession.UsuarioActual.IdUsuario;
@@ -289,6 +406,27 @@
         await CargarDonacionesAsync();
     }
 
+    private static int PuntosPorKg(string tipoMaterial) => tipoMaterial switch
+    {
+        "Plástico" => 10,
+        "Aluminio" => 20,
+        "Papel" => 5,
+        "Cartón" => 6,
+        "Vidrio" => 8,
+        "Electrónico" => 30,
+        _ => 3
+    };
+
+    private static int CalcularPuntos(string tipoMaterial, double peso)
+    {
+        if (peso <= 0)
+        {
+            return 0;
+        }
+
+        return (int)Math.Round(peso * PuntosPorKg(tipoMaterial), MidpointRounding.AwayFromZero);
+    }
+
     private static string ClaseEstado(string estado) => estado switch
     {
         EntregaEstados.Aprobada => "bg-success",
@@ -302,10 +440,13 @@
         public DateTime Fecha { get; set; }
         public string Estado { get; set; } = string.Empty;
         public int IdUsuario { get; set; }
+        public int IdMaterial { get; set; }
         public string NombreUsuario { get; set; } = string.Empty;
         public string CorreoUsuario { get; set; } = string.Empty;
         public string TipoMaterial { get; set; } = string.Empty;
         public double Peso { get; set; }
+        public double PesoRegistrado { get; set; }
+        public double PesoEditable { get; set; }
         public int PuntosCalculados { get; set; }
         public string Observaciones { get; set; } = string.Empty;
         public DateTime? FechaRevision { get; set; }
