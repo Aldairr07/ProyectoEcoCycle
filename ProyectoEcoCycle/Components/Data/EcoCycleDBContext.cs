@@ -92,9 +92,11 @@ namespace ProyectoEcoCycle.Components.Data
                       .HasMaxLength(255)
                       .IsRequired();
 
-                entity.Property(e => e.UbicacionGps)
-                      .HasColumnName("Ubicacion_gps")
-                      .HasMaxLength(100);
+                entity.Property(e => e.Latitud)
+                      .IsRequired();
+
+                entity.Property(e => e.Longitud)
+                      .IsRequired();
 
                 entity.Property(e => e.IdEmpresa)
                       .IsRequired();
@@ -104,7 +106,6 @@ namespace ProyectoEcoCycle.Components.Data
                       .HasForeignKey(e => e.IdEmpresa)
                       .HasConstraintName("fk_punto_empresa");
             });
-
             // Tabla MaterialReciclable
             modelBuilder.Entity<MaterialReciclable>(entity =>
             {

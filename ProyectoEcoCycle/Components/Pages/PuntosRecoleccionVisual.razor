@@ -7,6 +7,7 @@
 @inject IPuntoRecoleccionDataService PuntoService
 @inject IEmpresaRecolectoraDataService EmpresaService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Puntos de recolección</PageTitle>
 
@@ -47,8 +48,17 @@ else
             <div class="col-md-8">
                 <div class="input-group shadow-sm">
                     <span class="input-group-text bg-white">🔎</span>
-                    <input class="form-control" placeholder="Buscar por dirección, GPS o empresa"
+                    <input class="form-control" placeholder="Buscar por dirección, coordenadas o empresa"
                            @bind="Filtro" @bind:event="oninput" />
+                </div>
+            </div>
+            <div class="eco-card mb-4">
+                <h4 class="fw-bold mb-3">Mapa de puntos de recolección</h4>
+
+                <div id="mapa"
+                     style="height:500px;
+                    width:100%;
+                    border-radius:12px;">
                 </div>
             </div>
             <div class="col-md-4">
@@ -97,10 +107,22 @@ else
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Ubicación GPS</label>
-                                <input class="form-control" @bind="PuntoForm.UbicacionGps" placeholder="25.5421, -103.4068" />
+                                <label class="form-label">Latitud</label>
+                                <input type="number"
+                                       step="any"
+                                       class="form-control"
+                                       @bind="PuntoForm.Latitud"
+                                       placeholder="25.686614" />
                             </div>
 
+                            <div class="col-md-6">
+                                <label class="form-label">Longitud</label>
+                                <input type="number"
+                                       step="any"
+                                       class="form-control"
+                                       @bind="PuntoForm.Longitud"
+                                       placeholder="-100.316113" />
+                            </div>
                             <div class="col-md-8">
                                 <label class="form-label">Empresa</label>
                                 <select class="form-select" @bind="PuntoForm.IdEmpresa">
@@ -153,8 +175,13 @@ else
                                     <span class="badge bg-success-subtle text-success">Activo</span>
                                 </div>
                                 <p class="text-muted mb-2">@punto.Direccion</p>
-                                <p class="mb-3"><strong>GPS:</strong> @(string.IsNullOrWhiteSpace(punto.UbicacionGps) ? "Sin ubicación GPS" : punto.UbicacionGps)</p>
+                                <p>
+                                    <strong>Latitud:</strong> @punto.Latitud
+                                </p>
 
+                                <p>
+                                    <strong>Longitud:</strong> @punto.Longitud
+                                </p>
                                 @if (AuthSession.EsAdministrador)
                                 {
                                     <div class="d-flex gap-2">
@@ -176,6 +203,16 @@ else
 }
 
 @code {
+    private class PuntoMapa
+    {
+        public double Latitud { get; set; }
+
+        public double Longitud { get; set; }
+
+        public string Direccion { get; set; } = string.Empty;
+
+        public string Empresa { get; set; } = string.Empty;
+    }
     private List<PuntoRecoleccion> Puntos { get; set; } = new();
     private List<EmpresaRecolectora> Empresas { get; set; } = new();
     private PuntoRecoleccion PuntoForm { get; set; } = new();
@@ -187,6 +224,7 @@ else
     private bool GuardandoPunto { get; set; }
     private bool GuardandoEmpresa { get; set; }
     private bool EditandoPunto => PuntoForm.IdPunto > 0;
+    private bool mapaInicializado = false;
 
     private IEnumerable<PuntoRecoleccion> PuntosFiltrados => Puntos.Where(p =>
     {
@@ -197,9 +235,11 @@ else
 
         var texto = Filtro.Trim().ToLower();
         return p.Direccion.ToLower().Contains(texto)
-            || (p.UbicacionGps ?? string.Empty).ToLower().Contains(texto)
+            || p.Latitud.ToString().Contains(texto)
+            || p.Longitud.ToString().Contains(texto)
             || ObtenerEmpresa(p.IdEmpresa).ToLower().Contains(texto);
     });
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -211,14 +251,33 @@ else
         await CargarDatosAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AuthSession.EstaAutenticado)
+        {
+            await JS.InvokeVoidAsync("inicializarMapa");
+
+            mapaInicializado = true;
+
+            await ActualizarMapaAsync();
+        }
+    }
+
     private async Task CargarDatosAsync()
     {
         Cargando = true;
-        Empresas = (await EmpresaService.GetAllEmpresaRecolectoraAsync()).ToList();
-        Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
-        Cargando = false;
-    }
 
+        Empresas = (await EmpresaService.GetAllEmpresaRecolectoraAsync()).ToList();
+
+        Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
+
+        Cargando = false;
+
+        if (mapaInicializado)
+        {
+            await ActualizarMapaAsync();
+        }
+    }
     private async Task GuardarEmpresaAsync()
     {
         LimpiarMensajes();
@@ -276,13 +335,26 @@ else
             return;
         }
 
+        if (PuntoForm.Latitud < -90 || PuntoForm.Latitud > 90)
+        {
+            MensajeError = "La latitud debe estar entre -90 y 90.";
+            return;
+        }
+
+        if (PuntoForm.Longitud < -180 || PuntoForm.Longitud > 180)
+        {
+            MensajeError = "La longitud debe estar entre -180 y 180.";
+            return;
+        }
+
         GuardandoPunto = true;
 
         var punto = new PuntoRecoleccion
         {
             IdPunto = PuntoForm.IdPunto,
             Direccion = PuntoForm.Direccion.Trim(),
-            UbicacionGps = (PuntoForm.UbicacionGps ?? string.Empty).Trim(),
+            Latitud = PuntoForm.Latitud,
+            Longitud = PuntoForm.Longitud,
             IdEmpresa = PuntoForm.IdEmpresa
         };
 
@@ -309,7 +381,8 @@ else
         {
             IdPunto = punto.IdPunto,
             Direccion = punto.Direccion,
-            UbicacionGps = punto.UbicacionGps,
+            Latitud = punto.Latitud,
+            Longitud = punto.Longitud,
             IdEmpresa = punto.IdEmpresa
         };
     }
@@ -340,6 +413,23 @@ else
         return Empresas.FirstOrDefault(e => e.IdEmpresa == idEmpresa)?.Nombre ?? "Empresa no asignada";
     }
 
+    private async Task ActualizarMapaAsync()
+    {
+        if (!mapaInicializado)
+            return;
+
+        var puntosMapa = Puntos
+            .Select(p => new PuntoMapa
+            {
+                Latitud = p.Latitud,
+                Longitud = p.Longitud,
+                Direccion = p.Direccion,
+                Empresa = ObtenerEmpresa(p.IdEmpresa)
+            })
+            .ToList();
+
+        await JS.InvokeVoidAsync("cargarPuntos", puntosMapa);
+    }
     private void LimpiarMensajes()
     {
         MensajeExito = string.Empty;
