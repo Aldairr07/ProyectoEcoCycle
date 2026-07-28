@@ -33,6 +33,10 @@ builder.Services.AddScoped<IRecompensaRepository, RecompensaRepository>();
 builder.Services.AddScoped<IRecompensaDataService, RecompensaDataService>();
 builder.Services.AddScoped<IUsuarioRecompensaRepository, UsuarioRecompensaRepository>();
 builder.Services.AddScoped<IUsuarioRecompensaDataService, UsuarioRecompensaDataService>();
+builder.Services.AddScoped<IMaterialReciclableRepository, MaterialReciclableRepository>();
+builder.Services.AddScoped<IMaterialReciclableDataService, MaterialReciclableDataService>();
+builder.Services.AddScoped<IEntregaRepository, EntregaRepository>();
+builder.Services.AddScoped<IEntregaDataService, EntregaDataService>();
 
 var app = builder.Build();
 

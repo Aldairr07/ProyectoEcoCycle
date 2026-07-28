@@ -1,4 +1,4 @@
-﻿namespace ProyectoEcoCycle.Components.Data
+namespace ProyectoEcoCycle.Components.Data
 {
     using Microsoft.EntityFrameworkCore;
     using ProyectoEcoCycle.Shared.Domain;
@@ -92,9 +92,11 @@
                       .HasMaxLength(255)
                       .IsRequired();
 
-                entity.Property(e => e.UbicacionGps)
-                      .HasColumnName("Ubicacion_gps")
-                      .HasMaxLength(100);
+                entity.Property(e => e.Latitud)
+                      .IsRequired();
+
+                entity.Property(e => e.Longitud)
+                      .IsRequired();
 
                 entity.Property(e => e.IdEmpresa)
                       .IsRequired();
@@ -104,7 +106,6 @@
                       .HasForeignKey(e => e.IdEmpresa)
                       .HasConstraintName("fk_punto_empresa");
             });
-
             // Tabla MaterialReciclable
             modelBuilder.Entity<MaterialReciclable>(entity =>
             {
@@ -136,12 +137,31 @@
                       .ValueGeneratedOnAdd();
 
                 entity.Property(e => e.Fecha)
-                      .HasColumnType("date")
+                      .HasColumnType("datetime2")
                       .IsRequired();
 
                 entity.Property(e => e.Estado)
                       .HasMaxLength(50)
-                      .IsRequired();
+                      .IsRequired()
+                      .HasDefaultValue(EntregaEstados.Pendiente);
+
+                entity.Property(e => e.PuntosCalculados)
+                      .IsRequired()
+                      .HasDefaultValue(0);
+
+                entity.Property(e => e.Observaciones)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
+
+                entity.Property(e => e.FechaRevision)
+                      .HasColumnType("datetime2");
+
+                entity.Property(e => e.IdAdministradorRevision)
+                      .IsRequired(false);
+
+                entity.Property(e => e.ComentarioRevision)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
 
                 entity.Property(e => e.IdUsuario)
                       .IsRequired();

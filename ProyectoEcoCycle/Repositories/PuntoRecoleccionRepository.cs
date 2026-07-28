@@ -65,7 +65,8 @@ namespace ProyectoEcoCycle.Repositories
             }
 
             foundPunto.Direccion = puntoRecoleccion.Direccion;
-            foundPunto.UbicacionGps = puntoRecoleccion.UbicacionGps;
+            foundPunto.Longitud = puntoRecoleccion.Longitud;
+            foundPunto.Latitud = puntoRecoleccion.Latitud;
             foundPunto.IdEmpresa = puntoRecoleccion.IdEmpresa;
 
             await _db.SaveChangesAsync();
