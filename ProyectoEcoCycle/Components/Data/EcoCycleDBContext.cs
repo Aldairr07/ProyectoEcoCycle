@@ -56,6 +56,13 @@ namespace ProyectoEcoCycle.Components.Data
                       .HasMaxLength(30)
                       .IsRequired()
                       .HasDefaultValue(UsuarioRoles.Usuario);
+
+                entity.Property(e => e.FotoPerfil)
+                      .HasMaxLength(255);
+
+                entity.Property(e => e.FechaRegistro)
+                      .HasColumnType("datetime2")
+                      .HasDefaultValueSql("GETDATE()");
             });
 
             // Tabla EmpresaRecolectora

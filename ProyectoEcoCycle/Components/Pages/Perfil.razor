@@ -1,0 +1,249 @@
+﻿@page "/perfil"
+@rendermode InteractiveServer
+
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+
+@inject AuthSessionService AuthSession
+@inject IUsuarioDataService UsuarioService
+@inject NavigationManager Navigation
+
+<PageTitle>Mi Perfil</PageTitle>
+
+@if (!AuthSession.EstaAutenticado)
+{
+    <div class="container py-5">
+        <div class="alert alert-warning">
+            Debes iniciar sesión.
+        </div>
+    </div>
+}
+else
+{
+    <div class="eco-page container-fluid py-4">
+
+        <div class="eco-hero mb-4">
+
+            <div>
+
+                <span class="badge bg-light text-success mb-2">
+                    @(AuthSession.EsAdministrador ? "Administrador" : "Usuario")
+                </span>
+
+                <h1 class="fw-bold">
+                    Mi perfil
+                </h1>
+
+                <p class="mb-0">
+                    Administra la información de tu cuenta.
+                </p>
+
+            </div>
+
+            <div class="eco-hero-icon">
+
+                👤
+
+            </div>
+
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(MensajeExito))
+        {
+            <div class="alert alert-success">
+                @MensajeExito
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div class="alert alert-danger">
+                @MensajeError
+            </div>
+        }
+
+        @if (Usuario != null)
+        {
+            <div class="row g-4">
+
+                <div class="col-lg-4">
+
+                    <div class="eco-card text-center h-100">
+
+                        <img src="@ObtenerFotoPerfil()"
+                             class="rounded-circle mb-3"
+                             style="width:170px;height:170px;object-fit:cover;" />
+
+                        <h3 class="fw-bold">@Usuario.Nombre</h3>
+
+                        <span class="badge bg-success">
+                            @Usuario.Rol
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="col-lg-8">
+
+                    <div class="eco-card">
+
+                        <h4 class="fw-bold mb-4">
+                            Información personal
+                        </h4>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Nombre
+                                </label>
+
+                                <input class="form-control"
+                                       @bind="PerfilForm.Nombre" />
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Correo Electronico
+                                </label>
+
+                                <input class="form-control"
+                                       @bind="PerfilForm.Correo" />
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Rol
+                                </label>
+
+                                <input class="form-control"
+                                       value="@Usuario.Rol"
+                                       readonly />
+
+                            </div>
+
+                            @if (!AuthSession.EsAdministrador)
+                            {
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        Puntos acumulados
+                                    </label>
+
+                                    <input class="form-control"
+                                           value="@Usuario.Puntos"
+                                           readonly />
+
+                                </div>
+                            }
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Fecha de registro
+                                </label>
+
+                                <input class="form-control"
+                                       value="@Usuario.FechaRegistro.ToString("dd/MM/yyyy")"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mt-4">
+
+                        <button class="btn btn-success"
+                                @onclick="GuardarPerfilAsync"
+                                disabled="@Guardando">
+
+                            @(Guardando ? "Guardando..." : "Guardar cambios")
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+    </div>
+}
+
+@code {
+
+    private Usuario? Usuario;
+    private Usuario PerfilForm = new();
+
+    private string MensajeExito = string.Empty;
+    private string MensajeError = string.Empty;
+    private bool Guardando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EstaAutenticado)
+            return;
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(AuthSession.UsuarioActual.IdUsuario);
+
+        if (Usuario != null)
+        {
+            PerfilForm = new Usuario
+            {
+                IdUsuario = Usuario.IdUsuario,
+                Nombre = Usuario.Nombre,
+                Correo = Usuario.Correo,
+                Contrasena = Usuario.Contrasena,
+                Puntos = Usuario.Puntos,
+                Rol = Usuario.Rol,
+                FotoPerfil = Usuario.FotoPerfil,
+                FechaRegistro = Usuario.FechaRegistro
+            };
+        }
+    }
+
+    private string ObtenerFotoPerfil()
+    {
+        if (string.IsNullOrWhiteSpace(Usuario?.FotoPerfil))
+        {
+            return "images/perfiles/default.png";
+        }
+
+        return Usuario.FotoPerfil;
+    }
+
+    private async Task GuardarPerfilAsync()
+    {
+        MensajeExito = "";
+        MensajeError = "";
+
+        if (string.IsNullOrWhiteSpace(PerfilForm.Nombre))
+        {
+            MensajeError = "El nombre es obligatorio.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PerfilForm.Correo))
+        {
+            MensajeError = "El correo es obligatorio.";
+            return;
+        }
+
+        Guardando = true;
+
+        await UsuarioService.UpdateUsuarioAsync(PerfilForm);
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(PerfilForm.IdUsuario);
+
+        Guardando = false;
+
+        MensajeExito = "Perfil actualizado correctamente.";
+    }
+}
