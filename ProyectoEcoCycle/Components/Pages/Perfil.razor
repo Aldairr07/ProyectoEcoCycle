@@ -1,6 +1,6 @@
 ﻿@page "/perfil"
 @rendermode InteractiveServer
-
+@using Microsoft.AspNetCore.Components.Forms
 @using ProyectoEcoCycle.Contracts.Services
 @using ProyectoEcoCycle.Services
 @using ProyectoEcoCycle.Shared.Domain
@@ -8,6 +8,9 @@
 @inject AuthSessionService AuthSession
 @inject IUsuarioDataService UsuarioService
 @inject NavigationManager Navigation
+@inject IWebHostEnvironment Environment
+@inject PasswordService PasswordService
+@inject IJSRuntime JS
 
 <PageTitle>Mi Perfil</PageTitle>
 
@@ -74,7 +77,9 @@ else
                         <img src="@ObtenerFotoPerfil()"
                              class="rounded-circle mb-3"
                              style="width:170px;height:170px;object-fit:cover;" />
-
+                        <InputFile OnChange="SubirFotoAsync"
+                                   accept=".jpg,.jpeg,.png"
+                                   class="form-control mt-3" />
                         <h3 class="fw-bold">@Usuario.Nombre</h3>
 
                         <span class="badge bg-success">
@@ -157,7 +162,70 @@ else
                         </div>
 
                     </div>
+                    <div class="eco-card mt-4">
 
+                        <h4 class="fw-bold mb-4">
+                            Cambiar contraseña
+                        </h4>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-12">
+                                <label class="form-label">Contraseña actual</label>
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="PasswordActual" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Nueva contraseña</label>
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="PasswordNueva" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Confirmar contraseña</label>
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="ConfirmarPassword" />
+                            </div>
+
+                            <div class="col-12">
+
+                                <button class="btn btn-warning"
+                                        @onclick="CambiarPasswordAsync"
+                                        disabled="@CambiandoPassword">
+
+                                    @(CambiandoPassword ? "Actualizando..." : "Cambiar contraseña")
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="eco-card mt-4 border border-danger">
+
+                        <h4 class="text-danger fw-bold">
+                            Zona de peligro
+                        </h4>
+
+                        <p>
+                            Si eliminas tu cuenta perderás todos tus datos, puntos y recompensas.
+                            Esta acción no se puede deshacer.
+                        </p>
+
+                        <button class="btn btn-danger"
+                                @onclick="MostrarConfirmacionEliminarAsync">
+
+                            Eliminar cuenta
+
+                        </button>
+
+                    </div>
                     <div class="mt-4">
 
                         <button class="btn btn-success"
@@ -169,7 +237,40 @@ else
                         </button>
 
                     </div>
+                    @if (MostrarConfirmacionEliminar)
+                    {
+                        <div class="eco-card mt-4 border border-danger">
 
+                            <h5 class="text-danger fw-bold">
+                                Confirmar eliminación
+                            </h5>
+
+                            <p>
+                                Escribe tu contraseña para confirmar la eliminación de la cuenta.
+                            </p>
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    Contraseña
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="PasswordEliminar" />
+
+                            </div>
+
+                            <button class="btn btn-danger"
+                                    @onclick="EliminarCuentaAsync"
+                                    disabled="@EliminandoCuenta">
+
+                                @(EliminandoCuenta ? "Eliminando..." : "Eliminar definitivamente")
+
+                            </button>
+
+                        </div>
+                    }
                 </div>
 
             </div>
@@ -185,6 +286,17 @@ else
     private string MensajeExito = string.Empty;
     private string MensajeError = string.Empty;
     private bool Guardando = false;
+    private string PasswordActual = string.Empty;
+    private string PasswordNueva = string.Empty;
+    private string ConfirmarPassword = string.Empty;
+
+    private bool CambiandoPassword = false;
+    private bool MostrarConfirmacionEliminar = false;
+
+    private string PasswordEliminar = string.Empty;
+
+    private bool EliminandoCuenta = false;
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -211,14 +323,13 @@ else
 
     private string ObtenerFotoPerfil()
     {
-        if (string.IsNullOrWhiteSpace(Usuario?.FotoPerfil))
+        if (Usuario == null || string.IsNullOrWhiteSpace(Usuario.FotoPerfil))
         {
-            return "images/perfiles/default.png";
+            return "uploads/perfiles/default.png";
         }
 
         return Usuario.FotoPerfil;
     }
-
     private async Task GuardarPerfilAsync()
     {
         MensajeExito = "";
@@ -245,5 +356,137 @@ else
         Guardando = false;
 
         MensajeExito = "Perfil actualizado correctamente.";
+    }
+
+    private async Task SubirFotoAsync(InputFileChangeEventArgs e)
+    {
+        var archivo = e.File;
+
+        if (archivo == null)
+            return;
+
+        if (!archivo.ContentType.StartsWith("image/"))
+        {
+            MensajeError = "Solo se permiten imágenes.";
+            return;
+        }
+
+        var carpeta = Path.Combine(Environment.WebRootPath, "uploads", "perfiles");
+
+        if (!Directory.Exists(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var extension = Path.GetExtension(archivo.Name);
+
+        var nombreArchivo =
+            $"usuario_{Usuario!.IdUsuario}_{DateTime.Now.Ticks}{extension}";
+
+        var rutaCompleta = Path.Combine(carpeta, nombreArchivo);
+
+        await using var stream = File.Create(rutaCompleta);
+
+        await archivo.OpenReadStream(5 * 1024 * 1024)
+                     .CopyToAsync(stream);
+
+        Usuario.FotoPerfil = $"uploads/perfiles/{nombreArchivo}";
+        PerfilForm.FotoPerfil = Usuario.FotoPerfil;
+
+        await UsuarioService.UpdateUsuarioAsync(PerfilForm);
+
+        MensajeExito = "Foto de perfil actualizada.";
+
+        StateHasChanged();
+    }
+
+    private async Task CambiarPasswordAsync()
+    {
+        MensajeError = "";
+        MensajeExito = "";
+
+        if (string.IsNullOrWhiteSpace(PasswordActual))
+        {
+            MensajeError = "Ingresa tu contraseña actual.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PasswordNueva))
+        {
+            MensajeError = "Ingresa una nueva contraseña.";
+            return;
+        }
+
+        if (PasswordNueva != ConfirmarPassword)
+        {
+            MensajeError = "Las contraseñas nuevas no coinciden.";
+            return;
+        }
+
+        if (!PasswordService.VerifyPassword(PasswordActual, Usuario!.Contrasena))
+        {
+            MensajeError = "La contraseña actual es incorrecta.";
+            return;
+        }
+
+        CambiandoPassword = true;
+
+        await UsuarioService.CambiarPasswordAsync(
+            Usuario.IdUsuario,
+            PasswordNueva);
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(Usuario.IdUsuario);
+
+        PasswordActual = "";
+        PasswordNueva = "";
+        ConfirmarPassword = "";
+
+        CambiandoPassword = false;
+
+        MensajeExito = "Contraseña actualizada correctamente.";
+    }
+
+    private async Task MostrarConfirmacionEliminarAsync()
+    {
+        bool confirmar = await JS.InvokeAsync<bool>("ConfirmarEliminacion");
+
+        if (confirmar)
+        {
+            MostrarConfirmacionEliminar = true;
+        }
+    }
+
+    private async Task EliminarCuentaAsync()
+    {
+        MensajeError = "";
+        MensajeExito = "";
+
+        if (string.IsNullOrWhiteSpace(PasswordEliminar))
+        {
+            MensajeError = "Ingresa tu contraseña.";
+            return;
+        }
+
+        if (!PasswordService.VerifyPassword(PasswordEliminar, Usuario!.Contrasena))
+        {
+            MensajeError = "La contraseña es incorrecta.";
+            return;
+        }
+
+        EliminandoCuenta = true;
+
+        try
+        {
+            await UsuarioService.DeleteUsuarioAsync(Usuario.IdUsuario);
+
+            AuthSession.CerrarSesion();
+
+            Navigation.NavigateTo("/login", true);
+        }
+        catch (Exception)
+        {
+            EliminandoCuenta = false;
+            MensajeError = "No fue posible eliminar la cuenta.";
+        }
     }
 }
