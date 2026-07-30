@@ -41,9 +41,11 @@ namespace ProyectoEcoCycle.Repositories
 
         public async Task<IEnumerable<Notificacion>> GetAllNotificacionAsync()
         {
-            return await _db.Notificaciones.ToListAsync();
+            return await _db.Notificaciones
+                .AsNoTracking()
+                .OrderByDescending(n => n.Fecha)
+                .ToListAsync();
         }
-
         public async Task<Notificacion> GetNotificacionByIdAsync(int notificacionId)
         {
             return await _db.Notificaciones.FirstOrDefaultAsync(em => em.IdNotificacion.Equals(notificacionId));
@@ -51,9 +53,36 @@ namespace ProyectoEcoCycle.Repositories
 
         public async Task<Notificacion> UpdateNotificacionAsync(Notificacion notificacion)
         {
-            var foundNotificacion = await _db.Notificaciones.FirstOrDefaultAsync(e => e.IdNotificacion.Equals(notificacion.IdNotificacion));
+            var foundNotificacion = await _db.Notificaciones
+                .FirstOrDefaultAsync(e => e.IdNotificacion == notificacion.IdNotificacion);
+
+            if (foundNotificacion is null)
+            {
+                return notificacion;
+            }
+
+            foundNotificacion.Tipo = notificacion.Tipo;
+            foundNotificacion.Mensaje = notificacion.Mensaje;
+            foundNotificacion.Fecha = notificacion.Fecha;
+            foundNotificacion.Leida = notificacion.Leida;
+            foundNotificacion.IdUsuario = notificacion.IdUsuario;
+
             await _db.SaveChangesAsync();
-            return null;
+
+            return foundNotificacion;
+        }
+        public async Task<IEnumerable<Notificacion>> GetNotificacionesUsuarioAsync(int idUsuario)
+        {
+            return await _db.Notificaciones
+                .AsNoTracking()
+                .Where(n => n.IdUsuario == idUsuario)
+                .OrderByDescending(n => n.Fecha)
+                .ToListAsync();
+        }
+        public async Task<int> ContarNoLeidasAsync(int idUsuario)
+        {
+            return await _db.Notificaciones
+                .CountAsync(n => n.IdUsuario == idUsuario && !n.Leida);
         }
     }
 }

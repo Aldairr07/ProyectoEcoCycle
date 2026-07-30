@@ -388,13 +388,34 @@
 
         if (nuevoEstado == EntregaEstados.Aprobada)
         {
-            var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.IdUsuario == entrega.IdUsuario);
+            var usuario = await db.Usuarios
+                .FirstOrDefaultAsync(u => u.IdUsuario == entrega.IdUsuario);
+
             if (usuario is not null)
             {
                 usuario.Puntos += entrega.PuntosCalculados;
             }
-        }
 
+            db.Notificaciones.Add(new Notificacion
+            {
+                IdUsuario = entrega.IdUsuario,
+                Mensaje = $"Tu entrega fue aprobada y obtuviste {entrega.PuntosCalculados} puntos.",
+                Tipo = "Aprobada",
+                Leida = false,
+                Fecha = DateTime.Now
+            });
+        }
+        else
+        {
+            db.Notificaciones.Add(new Notificacion
+            {
+                IdUsuario = entrega.IdUsuario,
+                Mensaje = $"Tu entrega fue rechazada. {entrega.ComentarioRevision}",
+                Tipo = "Rechazada",
+                Leida = false,
+                Fecha = DateTime.Now
+            });
+        }
         await db.SaveChangesAsync();
 
         donacion.Procesando = false;

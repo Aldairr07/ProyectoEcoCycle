@@ -31,8 +31,32 @@ public class NotificacionDataService : INotificacionDataService
         return await _repository.GetNotificacionByIdAsync(notificacionId);
     }
 
+    public async Task<IEnumerable<Notificacion>> GetNotificacionesUsuarioAsync(int idUsuario)
+    {
+        return await _repository.GetNotificacionesUsuarioAsync(idUsuario);
+    }
+
+    public async Task<int> ContarNoLeidasAsync(int idUsuario)
+    {
+        return await _repository.ContarNoLeidasAsync(idUsuario);
+    }
+
     public Task<Notificacion> UpdateNotificacionAsync(Notificacion notificacion)
     {
         return _repository.UpdateNotificacionAsync(notificacion);
+    }
+    public async Task CrearNotificacionAsync(
+    int idUsuario,
+    string mensaje,
+    string tipo)
+    {
+        await _repository.AddNotificacionAsync(new Notificacion
+        {
+            IdUsuario = idUsuario,
+            Mensaje = mensaje,
+            Tipo = tipo,
+            Fecha = DateTime.Now,
+            Leida = false
+        });
     }
 }

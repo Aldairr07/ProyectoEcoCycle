@@ -1,6 +1,9 @@
 ﻿@rendermode InteractiveServer
+@using ProyectoEcoCycle.Shared.Domain
 @using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Contracts.Services
 @inject AuthSessionService AuthSession
+@inject INotificacionDataService NotificacionService
 @implements IDisposable
 
 <nav class="navbar navbar-expand-lg eco-navbar">
@@ -211,9 +214,67 @@
             }
 
         </ul>
-
         @if (AuthSession.EstaAutenticado)
         {
+            <div class="eco-dropdown me-3">
+
+                <button class="eco-button"
+                        @onclick="ToggleNotificaciones">
+
+                    🔔
+
+                    @if (CantidadNoLeidas > 0)
+                    {
+                        <span class="badge bg-danger ms-1">
+                            @CantidadNoLeidas
+                        </span>
+                    }
+
+                </button>
+
+                @if (mostrarNotificaciones)
+                {
+                    <div class="eco-menu eco-right"
+                         style="width:350px; max-height:400px; overflow:auto;">
+
+                        <h6 class="px-3 pt-2 fw-bold">
+                            Notificaciones
+                        </h6>
+
+                        <hr class="m-0" />
+
+                        @if (!Notificaciones.Any())
+                        {
+                            <div class="p-3 text-muted">
+                                No tienes notificaciones.
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var n in Notificaciones)
+                            {
+                                <div class="eco-item">
+
+                                    <strong>@n.Tipo</strong>
+
+                                    <br />
+
+                                    <small>@n.Mensaje</small>
+
+                                    <br />
+
+                                    <small class="text-muted">
+                                        @n.Fecha.ToString("dd/MM/yyyy HH:mm")
+                                    </small>
+
+                                </div>
+                            }
+                        }
+
+                    </div>
+                }
+
+            </div>
 
             <div class="eco-dropdown">
 
@@ -269,7 +330,14 @@
 </nav>
 
 @code {
+    private List<Notificacion> Notificaciones = new();
 
+    private int CantidadNoLeidas =>
+        Notificaciones.Count(x =>
+            x.IdUsuario == AuthSession.UsuarioActual?.IdUsuario &&
+            !x.Leida);
+    
+    private bool mostrarNotificaciones = false;
     private bool mostrarUsuario = false;
     private bool mostrarRecolector = false;
     private bool mostrarAdmin = false;
@@ -281,6 +349,7 @@
         mostrarRecolector = false;
         mostrarAdmin = false;
         mostrarPerfil = false;
+        mostrarNotificaciones = false;
     }
 
     private void ToggleUsuario()
@@ -311,14 +380,21 @@
         mostrarPerfil = estado;
     }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         AuthSession.OnChange += Actualizar;
+
+        if (AuthSession.EstaAutenticado)
+        {
+            await CargarNotificaciones();
+        }
     }
 
-    private void Actualizar()
+    private async void Actualizar()
     {
-        InvokeAsync(StateHasChanged);
+        await CargarNotificaciones();
+
+        await InvokeAsync(StateHasChanged);
     }
 
     public void Dispose()
@@ -326,4 +402,29 @@
         AuthSession.OnChange -= Actualizar;
     }
 
+    private async Task CargarNotificaciones()
+    {
+        if (!AuthSession.EstaAutenticado)
+            return;
+
+        Notificaciones = (await NotificacionService
+            .GetAllNotificacionAsync())
+            .Where(x => x.IdUsuario == AuthSession.UsuarioActual!.IdUsuario)
+            .OrderByDescending(x => x.Fecha)
+            .ToList();
+    }
+
+    private async Task ToggleNotificaciones()
+    {
+        bool estado = !mostrarNotificaciones;
+
+        CerrarTodos();
+
+        mostrarNotificaciones = estado;
+
+        if (mostrarNotificaciones)
+        {
+            await CargarNotificaciones();
+        }
+    }
 }

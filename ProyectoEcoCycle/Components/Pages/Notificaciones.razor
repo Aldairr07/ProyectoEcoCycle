@@ -1,0 +1,160 @@
+﻿@page "/notificaciones"
+@rendermode InteractiveServer
+
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+
+<PageTitle>Notificaciones</PageTitle>
+
+@if (!AuthSession.EstaAutenticado)
+{
+    <div class="container py-5">
+        <div class="alert alert-warning">
+            Debes iniciar sesión.
+        </div>
+    </div>
+}
+else
+{
+    <div class="eco-page container-fluid py-4">
+
+        <div class="eco-hero mb-4">
+
+            <div>
+
+                <span class="badge bg-light text-success mb-2">
+                    Centro de notificaciones
+                </span>
+
+                <h1 class="fw-bold">
+                    Mis notificaciones
+                </h1>
+
+                <p class="mb-0">
+                    Aquí aparecerán las respuestas del administrador.
+                </p>
+
+            </div>
+
+            <div class="eco-hero-icon">
+                🔔
+            </div>
+
+        </div>
+
+        @if (Cargando)
+        {
+            <div class="alert alert-info">
+                Cargando...
+            </div>
+        }
+        else if (!Notificacions.Any())
+        {
+            <div class="perfil-card text-center">
+
+                <div style="font-size:60px;">
+                    🔔
+                </div>
+
+                <h4>
+                    No tienes notificaciones
+                </h4>
+
+            </div>
+        }
+        else
+        {
+            @foreach (var n in Notificacions)
+            {
+                <div class="perfil-card mb-3">
+
+                    <div class="d-flex justify-content-between">
+
+                        <div>
+
+                            <h5 class="fw-bold">
+
+                                @if (n.Tipo == "Aprobada")
+                                {
+                                    <span class="text-success">
+                                        ✅ Donación aprobada
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">
+                                        ❌ Donación rechazada
+                                    </span>
+                                }
+
+                            </h5>
+
+                            <p class="mb-1">
+                                @n.Mensaje
+                            </p>
+
+                            <small class="text-muted">
+                                @n.Fecha.ToString("dd/MM/yyyy HH:mm")
+                            </small>
+
+                        </div>
+
+                        @if (!n.Leida)
+                        {
+                            <span class="badge bg-danger">
+                                Nueva
+                            </span>
+                        }
+
+                    </div>
+
+                </div>
+            }
+        }
+
+    </div>
+}
+
+@code {
+
+    private List<Notificacion> Notificacions = new();
+
+    private bool Cargando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EstaAutenticado)
+            return;
+
+        Cargando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        Notificacions = await db.Notificaciones
+            .Where(x => x.IdUsuario == AuthSession.UsuarioActual!.IdUsuario)
+            .OrderByDescending(x => x.Fecha)
+            .ToListAsync();
+
+        // Marcar como leídas
+        var pendientes = Notificacions
+            .Where(x => !x.Leida)
+            .ToList();
+
+        if (pendientes.Any())
+        {
+            foreach (var notificacion in pendientes)
+            {
+                notificacion.Leida = true;
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        Cargando = false;
+    }
+}

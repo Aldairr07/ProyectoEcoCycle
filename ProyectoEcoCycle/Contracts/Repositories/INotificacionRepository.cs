@@ -8,6 +8,9 @@ namespace ProyectoEcoCycle.Contracts.Repositories
 
         Task<Notificacion> GetNotificacionByIdAsync(int notificacionId);
 
+        Task<IEnumerable<Notificacion>> GetNotificacionesUsuarioAsync(int idUsuario);
+        Task<int> ContarNoLeidasAsync(int idUsuario);
+
         Task<Notificacion> AddNotificacionAsync(Notificacion notificacion);
 
         Task<Notificacion> UpdateNotificacionAsync(Notificacion notificacion);
