@@ -29,10 +29,20 @@ window.cargarPuntos = function (puntos) {
         let marcador = L.marker([punto.latitud, punto.longitud])
             .addTo(mapa)
             .bindPopup(
-                "<b>" + punto.empresa + "</b><br>" +
-                punto.direccion
-            );
+                `
+            <div style="min-width:220px">
+                <h6 style="margin-bottom:8px;">
+                    ♻️ ${punto.empresa}
+                </h6>
 
+                <b>Dirección:</b><br>
+                ${punto.direccion}<br><br>
+
+                <b>Latitud:</b> ${punto.latitud}<br>
+                <b>Longitud:</b> ${punto.longitud}
+            </div>
+            `
+              );
         marcadores.push(marcador);
 
         limites.push([punto.latitud, punto.longitud]);
