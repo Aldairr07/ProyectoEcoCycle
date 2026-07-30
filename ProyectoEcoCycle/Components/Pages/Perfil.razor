@@ -70,125 +70,209 @@ else
         {
             <div class="row g-4">
 
+                <!-- PANEL IZQUIERDO -->
                 <div class="col-lg-4">
 
-                    <div class="eco-card text-center h-100">
+                    <div class="perfil-sidebar">
 
-                        <img src="@ObtenerFotoPerfil()"
-                             class="rounded-circle mb-3"
-                             style="width:170px;height:170px;object-fit:cover;" />
+                        <div class="perfil-banner">
+                        </div>
+
+                        <div class="perfil-avatar-container">
+
+                            <img src="@ObtenerFotoPerfil()"
+                                 class="perfil-avatar" />
+
+                        </div>
+
                         <InputFile OnChange="SubirFotoAsync"
                                    accept=".jpg,.jpeg,.png"
-                                   class="form-control mt-3" />
-                        <h3 class="fw-bold">@Usuario.Nombre</h3>
+                                   id="fotoPerfil"
+                                   style="display:none;" />
 
-                        <span class="badge bg-success">
+                        <label for="fotoPerfil"
+                               class="btn btn-outline-success mt-3 w-100">
+                            📷 Cambiar fotografía
+                        </label>
+
+                        <h3 class="mt-4 fw-bold">
+                            @Usuario.Nombre
+                        </h3>
+
+                        <span class="badge bg-success px-3 py-2 mt-2">
                             @Usuario.Rol
                         </span>
+
+                        <hr />
+
+                        <p class="text-muted mb-2">
+                            <strong>Correo</strong><br />
+                            @Usuario.Correo
+                        </p>
+
+                        <p class="text-muted mb-2">
+                            <strong>Registro</strong><br />
+                            @Usuario.FechaRegistro.ToString("dd/MM/yyyy")
+                        </p>
+
+                        @if (!AuthSession.EsAdministrador)
+                        {
+                            <div class="perfil-puntos">
+                                ⭐ @Usuario.Puntos puntos
+                            </div>
+                        }
+
+                        <div class="perfil-menu-lateral">
+
+                            <button class="@(SeccionActiva == "informacion" ? "activo" : "")"
+                                    @onclick='() => SeccionActiva = "informacion"'>
+
+                                👤 Información
+
+                            </button>
+
+                            <button class="@(SeccionActiva == "seguridad" ? "activo" : "")"
+                                    @onclick='() => SeccionActiva = "seguridad"'>
+
+                                🔒 Seguridad
+
+                            </button>
+
+                            <button class="@(SeccionActiva == "cuenta" ? "activo" : "")"
+                                    @onclick='() => SeccionActiva = "cuenta"'>
+
+                                ⚠ Cuenta
+
+                            </button>
+
+                        </div>
 
                     </div>
 
                 </div>
 
+                <!-- PANEL DERECHO -->
                 <div class="col-lg-8">
+                    @if (SeccionActiva == "informacion")
+                    {
+                        <!-- INFORMACIÓN PERSONAL -->
+                        <div class="perfil-card">
 
-                    <div class="eco-card">
+                            <h4 class="fw-bold text-success mb-4">
+                                👤 Información personal
+                            </h4>
 
-                        <h4 class="fw-bold mb-4">
-                            Información personal
-                        </h4>
+                            <div class="row g-3">
 
-                        <div class="row g-3">
-
-                            <div class="col-md-6">
-
-                                <label class="form-label">
-                                    Nombre
-                                </label>
-
-                                <input class="form-control"
-                                       @bind="PerfilForm.Nombre" />
-                            </div>
-
-                            <div class="col-md-6">
-
-                                <label class="form-label">
-                                    Correo Electronico
-                                </label>
-
-                                <input class="form-control"
-                                       @bind="PerfilForm.Correo" />
-                            </div>
-
-                            <div class="col-md-6">
-
-                                <label class="form-label">
-                                    Rol
-                                </label>
-
-                                <input class="form-control"
-                                       value="@Usuario.Rol"
-                                       readonly />
-
-                            </div>
-
-                            @if (!AuthSession.EsAdministrador)
-                            {
                                 <div class="col-md-6">
 
                                     <label class="form-label">
-                                        Puntos acumulados
+                                        Nombre
                                     </label>
 
                                     <input class="form-control"
-                                           value="@Usuario.Puntos"
-                                           readonly />
+                                    @bind="PerfilForm.Nombre" />
 
                                 </div>
-                            }
 
-                            <div class="col-md-6">
+                                <div class="col-md-6">
 
-                                <label class="form-label">
-                                    Fecha de registro
-                                </label>
+                                    <label class="form-label">
+                                        Correo electrónico
+                                    </label>
 
-                                <input class="form-control"
-                                       value="@Usuario.FechaRegistro.ToString("dd/MM/yyyy")"
-                                       readonly />
+                                    <input class="form-control"
+                                    @bind="PerfilForm.Correo" />
 
-                            </div>
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        Rol
+                                    </label>
+
+                                    <input class="form-control"
+                                    value="@Usuario.Rol"
+                                    readonly />
+
+                                </div>
+
+                                @if (!AuthSession.EsAdministrador)
+                                {
+                                    <div class="col-md-6">
+
+                                        <label class="form-label">
+                                            Puntos acumulados
+                                        </label>
+
+                                        <input class="form-control"
+                                        value="@Usuario.Puntos"
+                                        readonly />
+
+                                    </div>
+                                }
+                                <div class="col-12">
+
+                                    <button class="btn btn-success w-100 mt-4"
+                                            @onclick="GuardarPerfilAsync"
+                                            disabled="@Guardando">
+
+                                        @(Guardando ? "Guardando..." : "Guardar cambios")
+
+                                    </button>
+                                </div>
 
                         </div>
 
                     </div>
-                    <div class="eco-card mt-4">
+                    }
+                    @if (SeccionActiva == "seguridad")
+                    {
 
-                        <h4 class="fw-bold mb-4">
-                            Cambiar contraseña
+                    <!-- CONTRASEÑA -->
+                    <div class="perfil-card mt-4">
+
+                        <h4 class="fw-bold text-warning mb-4">
+                            🔒 Seguridad
                         </h4>
 
                         <div class="row g-3">
 
-                            <div class="col-md-12">
-                                <label class="form-label">Contraseña actual</label>
+                            <div class="col-12">
+
+                                <label class="form-label">
+                                    Contraseña actual
+                                </label>
+
                                 <input type="password"
                                        class="form-control"
                                        @bind="PasswordActual" />
+
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Nueva contraseña</label>
+
+                                <label class="form-label">
+                                    Nueva contraseña
+                                </label>
+
                                 <input type="password"
                                        class="form-control"
                                        @bind="PasswordNueva" />
+
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Confirmar contraseña</label>
+
+                                <label class="form-label">
+                                    Confirmar contraseña
+                                </label>
+
                                 <input type="password"
                                        class="form-control"
                                        @bind="ConfirmarPassword" />
+
                             </div>
 
                             <div class="col-12">
@@ -206,72 +290,67 @@ else
                         </div>
 
                     </div>
-
-                    <div class="eco-card mt-4 border border-danger">
-
-                        <h4 class="text-danger fw-bold">
-                            Zona de peligro
-                        </h4>
-
-                        <p>
-                            Si eliminas tu cuenta perderás todos tus datos, puntos y recompensas.
-                            Esta acción no se puede deshacer.
-                        </p>
-
-                        <button class="btn btn-danger"
-                                @onclick="MostrarConfirmacionEliminarAsync">
-
-                            Eliminar cuenta
-
-                        </button>
-
-                    </div>
-                    <div class="mt-4">
-
-                        <button class="btn btn-success"
-                                @onclick="GuardarPerfilAsync"
-                                disabled="@Guardando">
-
-                            @(Guardando ? "Guardando..." : "Guardar cambios")
-
-                        </button>
-
-                    </div>
-                    @if (MostrarConfirmacionEliminar)
+                    }
+                    @if (SeccionActiva == "cuenta")
                     {
-                        <div class="eco-card mt-4 border border-danger">
 
-                            <h5 class="text-danger fw-bold">
-                                Confirmar eliminación
-                            </h5>
+                        <!-- ZONA DE PELIGRO -->
+                        <div class="perfil-card danger-card mt-4">
+
+                            <h4 class="fw-bold text-danger">
+                                ⚠ Zona de peligro
+                            </h4>
 
                             <p>
-                                Escribe tu contraseña para confirmar la eliminación de la cuenta.
+                                Si eliminas tu cuenta perderás todos tus datos y esta acción no podrá deshacerse.
                             </p>
 
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Contraseña
-                                </label>
-
-                                <input type="password"
-                                       class="form-control"
-                                       @bind="PasswordEliminar" />
-
-                            </div>
-
                             <button class="btn btn-danger"
-                                    @onclick="EliminarCuentaAsync"
-                                    disabled="@EliminandoCuenta">
+                            @onclick="MostrarConfirmacionEliminarAsync">
 
-                                @(EliminandoCuenta ? "Eliminando..." : "Eliminar definitivamente")
+                                Eliminar cuenta
 
                             </button>
 
                         </div>
+
+                        @if (MostrarConfirmacionEliminar)
+                        {
+                            <div class="perfil-card danger-card mt-4">
+
+                                <h5 class="text-danger fw-bold">
+                                    Confirmar eliminación
+                                </h5>
+
+                                <p>
+                                    Escribe tu contraseña para confirmar la eliminación de la cuenta.
+                                </p>
+
+                                <div class="mb-3">
+
+                                    <label class="form-label">
+                                        Contraseña
+                                    </label>
+
+                                    <input type="password"
+                                    class="form-control"
+                                    @bind="PasswordEliminar" />
+
+                                </div>
+
+                                <button class="btn btn-danger"
+                                @onclick="EliminarCuentaAsync"
+                                disabled="@EliminandoCuenta">
+
+                                    @(EliminandoCuenta ? "Eliminando..." : "Eliminar definitivamente")
+
+                                </button>
+
+                            </div>
+                        }
                     }
                 </div>
+                <hr class="my-4" />
 
             </div>
         }
@@ -296,7 +375,7 @@ else
     private string PasswordEliminar = string.Empty;
 
     private bool EliminandoCuenta = false;
-
+    private string SeccionActiva = "informacion";
 
     protected override async Task OnInitializedAsync()
     {
