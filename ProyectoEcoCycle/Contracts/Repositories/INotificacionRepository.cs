@@ -16,5 +16,7 @@ namespace ProyectoEcoCycle.Contracts.Repositories
         Task<Notificacion> UpdateNotificacionAsync(Notificacion notificacion);
 
         Task DeleteNotificacionAsync(int notificacionId);
+        Task MarcarComoLeidasAsync(int idUsuario);
+        Task MarcarComoLeidaAsync(int idNotificacion);
     }
 }

@@ -21,5 +21,8 @@ namespace ProyectoEcoCycle.Contracts.Services
         int idUsuario,
         string mensaje,
         string tipo);
+
+        Task MarcarComoLeidasAsync(int idUsuario);
+        Task MarcarComoLeidaAsync(int idNotificacion);
     }
 }

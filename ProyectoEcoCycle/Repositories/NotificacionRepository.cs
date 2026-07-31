@@ -84,5 +84,32 @@ namespace ProyectoEcoCycle.Repositories
             return await _db.Notificaciones
                 .CountAsync(n => n.IdUsuario == idUsuario && !n.Leida);
         }
+
+        public async Task MarcarComoLeidasAsync(int idUsuario)
+        {
+            var notificaciones = await _db.Notificaciones
+                .Where(n => n.IdUsuario == idUsuario && !n.Leida)
+                .ToListAsync();
+
+            foreach (var notificacion in notificaciones)
+            {
+                notificacion.Leida = true;
+            }
+
+            await _db.SaveChangesAsync();
+        }
+
+        public async Task MarcarComoLeidaAsync(int idNotificacion)
+        {
+            var notificacion = await _db.Notificaciones
+                .FirstOrDefaultAsync(x => x.IdNotificacion == idNotificacion);
+
+            if (notificacion == null)
+                return;
+
+            notificacion.Leida = true;
+
+            await _db.SaveChangesAsync();
+        }
     }
 }

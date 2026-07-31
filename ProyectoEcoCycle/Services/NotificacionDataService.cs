@@ -59,4 +59,14 @@ public class NotificacionDataService : INotificacionDataService
             Leida = false
         });
     }
+
+    public Task MarcarComoLeidasAsync(int idUsuario)
+    {
+        return _repository.MarcarComoLeidasAsync(idUsuario);
+    }
+
+    public Task MarcarComoLeidaAsync(int idNotificacion)
+    {
+        return _repository.MarcarComoLeidaAsync(idNotificacion);
+    }
 }

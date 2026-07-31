@@ -221,7 +221,7 @@
                 <button class="eco-button"
                         @onclick="ToggleNotificaciones">
 
-                    🔔
+                    🔔 Notificaciones
 
                     @if (CantidadNoLeidas > 0)
                     {
@@ -236,13 +236,33 @@
                 {
                     <div class="eco-menu eco-right"
                          style="width:350px; max-height:400px; overflow:auto;">
+                        <div class="d-flex justify-content-between align-items-center p-3">
 
-                        <h6 class="px-3 pt-2 fw-bold">
-                            Notificaciones
-                        </h6>
+                            <div>
+
+                                <h6 class="fw-bold mb-0">
+                                    🔔 Notificaciones
+                                </h6>
+
+                                <small class="text-muted">
+                                    @CantidadNoLeidas nuevas
+                                </small>
+
+                            </div>
+
+                            @if (CantidadNoLeidas > 0)
+                            {
+                                <button class="btn btn-sm btn-outline-success"
+                                        @onclick="MarcarTodasLeidas">
+
+                                    Marcar todas
+
+                                </button>
+                            }
+
+                        </div>
 
                         <hr class="m-0" />
-
                         @if (!Notificaciones.Any())
                         {
                             <div class="p-3 text-muted">
@@ -253,19 +273,53 @@
                         {
                             @foreach (var n in Notificaciones)
                             {
-                                <div class="eco-item">
+                                <div class="notificacion-card @(n.Leida ? "" : "no-leida")">
 
-                                    <strong>@n.Tipo</strong>
+                                    <div class="d-flex">
 
-                                    <br />
+                                        <div class="icono-notificacion">
 
-                                    <small>@n.Mensaje</small>
+                                            @IconoTipo(n.Tipo)
 
-                                    <br />
+                                        </div>
 
-                                    <small class="text-muted">
-                                        @n.Fecha.ToString("dd/MM/yyyy HH:mm")
-                                    </small>
+                                        <div class="flex-grow-1 ms-3">
+
+                                            <div class="d-flex justify-content-between">
+
+                                                <strong>
+                                                    @n.Tipo
+                                                </strong>
+
+                                                @if (!n.Leida)
+                                                {
+                                                    <span class="punto-verde"></span>
+                                                }
+
+                                            </div>
+
+                                            <div class="mt-1">
+
+                                                @n.Mensaje
+
+                                            </div>
+
+                                            <small class="text-muted">
+
+                                                @TiempoRelativo(n.Fecha)
+
+                                            </small>
+
+                                        </div>
+
+                                        <button class="btn btn-sm btn-link text-danger"
+                                                @onclick="() => EliminarNotificacion(n.IdNotificacion)">
+
+                                            🗑
+
+                                        </button>
+
+                                    </div>
 
                                 </div>
                             }
@@ -425,6 +479,76 @@
         if (mostrarNotificaciones)
         {
             await CargarNotificaciones();
+
+            if (CantidadNoLeidas > 0)
+            {
+                await NotificacionService.MarcarComoLeidasAsync(
+                    AuthSession.UsuarioActual!.IdUsuario);
+
+                await CargarNotificaciones();
+            }
         }
+    }
+
+    private async Task AbrirNotificacion(Notificacion notificacion)
+    {
+        if (!notificacion.Leida)
+        {
+            await NotificacionService.MarcarComoLeidaAsync(
+                notificacion.IdNotificacion);
+
+            notificacion.Leida = true;
+        }
+
+        await CargarNotificaciones();
+
+        StateHasChanged();
+    }
+    private string IconoTipo(string tipo)
+    {
+        return tipo switch
+        {
+            "Aprobada" => "✅",
+            "Rechazada" => "❌",
+            "Recompensa" => "🎁",
+            "Sistema" => "ℹ️",
+            _ => "🔔"
+        };
+    }
+
+    private string TiempoRelativo(DateTime fecha)
+    {
+        var tiempo = DateTime.Now - fecha;
+
+        if (tiempo.TotalMinutes < 1)
+            return "Hace unos segundos";
+
+        if (tiempo.TotalMinutes < 60)
+            return $"Hace {(int)tiempo.TotalMinutes} min";
+
+        if (tiempo.TotalHours < 24)
+            return $"Hace {(int)tiempo.TotalHours} horas";
+
+        if (tiempo.TotalDays < 30)
+            return $"Hace {(int)tiempo.TotalDays} días";
+
+        return fecha.ToString("dd/MM/yyyy");
+    }
+
+    private async Task MarcarTodasLeidas()
+    {
+        foreach (var n in Notificaciones.Where(x => !x.Leida))
+        {
+            await NotificacionService.MarcarComoLeidaAsync(n.IdNotificacion);
+        }
+
+        await CargarNotificaciones();
+    }
+
+    private async Task EliminarNotificacion(int id)
+    {
+        await NotificacionService.DeleteNotificacionAsync(id);
+
+        await CargarNotificaciones();
     }
 }
