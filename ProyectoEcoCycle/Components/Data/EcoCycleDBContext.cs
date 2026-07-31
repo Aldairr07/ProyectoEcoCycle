@@ -248,6 +248,13 @@ namespace ProyectoEcoCycle.Components.Data
                       .HasMaxLength(50)
                       .IsRequired();
 
+                entity.Property(e => e.Fecha)
+                      .HasColumnType("datetime2")
+                      .IsRequired();
+
+                entity.Property(e => e.Leida)
+                      .HasDefaultValue(false);
+
                 entity.Property(e => e.IdUsuario)
                       .IsRequired();
 

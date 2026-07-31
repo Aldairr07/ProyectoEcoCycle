@@ -37,6 +37,8 @@ builder.Services.AddScoped<IMaterialReciclableRepository, MaterialReciclableRepo
 builder.Services.AddScoped<IMaterialReciclableDataService, MaterialReciclableDataService>();
 builder.Services.AddScoped<IEntregaRepository, EntregaRepository>();
 builder.Services.AddScoped<IEntregaDataService, EntregaDataService>();
+builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
+builder.Services.AddScoped<INotificacionDataService, NotificacionDataService>();
 
 var app = builder.Build();
 
