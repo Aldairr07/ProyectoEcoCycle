@@ -433,74 +433,7 @@
                     await EmailService.EnviarCorreoAsync(
                         usuario.Correo,
                         "✅ Donación aprobada | EcoCycle",
-                        $@"
-                        <div style='font-family:Segoe UI,Arial,sans-serif;max-width:650px;margin:auto;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;'>
-
-                            <div style='background:#198754;padding:20px;text-align:center;color:white;'>
-                                <h1 style='margin:0;'>♻ EcoCycle</h1>
-                                <p style='margin:8px 0 0;'>Confirmación de donación</p>
-                            </div>
-
-                            <div style='padding:30px;color:#333;'>
-
-                                <h2 style='color:#198754;'>¡Tu donación ha sido aprobada!</h2>
-
-                                <p>Hola <strong>{usuario.Nombre}</strong>,</p>
-
-                                <p>
-                                    Nos complace informarte que tu donación fue revisada por nuestro equipo
-                                    y <strong>ha sido aprobada exitosamente</strong>.
-                                </p>
-
-                                <table style='width:100%;border-collapse:collapse;margin:25px 0;'>
-                                    <tr>
-                                        <td style='padding:10px;border:1px solid #ddd;'><strong>Estado</strong></td>
-                                        <td style='padding:10px;border:1px solid #ddd;color:#198754;'>
-                                            Aprobada
-                                        </td>
-                                    </tr>
-
-                                    <tr>
-                                        <td style='padding:10px;border:1px solid #ddd;'><strong>Puntos obtenidos</strong></td>
-                                        <td style='padding:10px;border:1px solid #ddd;'>
-                                        {entrega.PuntosCalculados} puntos
-                                        </td>
-                                    </tr>
-
-                                    <tr>
-                                        <td style='padding:10px;border:1px solid #ddd;'><strong>Fecha</strong></td>
-                                        <td style='padding:10px;border:1px solid #ddd;'>
-                                        {DateTime.Now:dd/MM/yyyy HH:mm}
-                                        </td>
-                                    </tr>
-                                </table>
-
-                                <p>
-                                    Los puntos ya fueron acreditados a tu cuenta y podrás utilizarlos
-                                    para canjear recompensas disponibles dentro de EcoCycle.
-                                </p>
-
-                                <p>
-                                    Gracias por contribuir al cuidado del medio ambiente.
-                                    Cada material reciclado ayuda a construir un futuro más sostenible.
-                                </p>
-
-                                <br/>
-
-                                <p>
-                                    Atentamente,<br/>
-                                    <strong>Equipo EcoCycle</strong>
-                                </p>
-
-                            </div>
-
-                            <div style='background:#f5f5f5;padding:15px;text-align:center;color:#777;font-size:13px;'>
-
-                                Este es un mensaje automático. Por favor, no respondas a este correo.
-
-                            </div>
-
-                        </div>");
+                        EmailTemplates.DonacionAprobada(usuario, entrega.PuntosCalculados));
                 }
                 else
                 {
@@ -508,81 +441,9 @@
                     ? "No se proporcionó un comentario."
                     : entrega.ComentarioRevision;
                     await EmailService.EnviarCorreoAsync(
-                            usuario.Correo,
-                            "⚠ Estado de tu donación | EcoCycle",
-                            $@"
-                        <div style='font-family:Segoe UI,Arial,sans-serif;max-width:650px;margin:auto;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;'>
-
-                            <div style='background:#dc3545;padding:20px;text-align:center;color:white;'>
-                                <h1 style='margin:0;'>♻ EcoCycle</h1>
-                                <p style='margin:8px 0 0;'>Resultado de la revisión</p>
-                            </div>
-
-                            <div style='padding:30px;color:#333;'>
-
-                                <h2 style='color:#dc3545;'>Tu donación no pudo ser aprobada</h2>
-
-                                <p>Hola <strong>{usuario.Nombre}</strong>,</p>
-
-                                <p>
-                                    Después de revisar la información de tu entrega,
-                                    nuestro equipo determinó que en esta ocasión
-                                    <strong>la donación no cumple con los criterios de aprobación.</strong>
-                                </p>
-
-                                <table style='width:100%;border-collapse:collapse;margin:25px 0;'>
-
-                                    <tr>
-                                        <td style='padding:10px;border:1px solid #ddd;'><strong>Estado</strong></td>
-                                        <td style='padding:10px;border:1px solid #ddd;color:#dc3545;'>
-                                            Rechazada
-                                        </td>
-                                    </tr>
-
-                                    <tr>
-                                        <td style='padding:10px;border:1px solid #ddd;'><strong>Comentario del administrador</strong></td>
-                                        <td style='padding:10px;border:1px solid #ddd;'>
-                                        {comentario}
-                        </td>
-                                    </tr>
-
-                                    <tr>
-                                        <td style='padding:10px;border:1px solid #ddd;'><strong>Fecha</strong></td>
-                                        <td style='padding:10px;border:1px solid #ddd;'>
-                                            {DateTime.Now:dd/MM/yyyy HH:mm}
-                                        </td>
-                                    </tr>
-
-                                </table>
-
-                                <p>
-                                    Te invitamos a revisar las observaciones anteriores y,
-                                    si lo deseas, podrás registrar una nueva donación cuando
-                                    la información haya sido corregida.
-                                </p>
-
-                                <p>
-                                    Gracias por seguir formando parte de EcoCycle y por contribuir
-                                    al cuidado del medio ambiente.
-                                </p>
-
-                                <br/>
-
-                                <p>
-                                    Atentamente,<br/>
-                                    <strong>Equipo EcoCycle</strong>
-                                </p>
-
-                            </div>
-
-                            <div style='background:#f5f5f5;padding:15px;text-align:center;color:#777;font-size:13px;'>
-
-                                Este es un mensaje automático. Por favor, no respondas a este correo.
-
-                            </div>
-
-                        </div>");
-
+                        usuario.Correo,
+                        "⚠ Estado de tu donación | EcoCycle",
+                        EmailTemplates.DonacionRechazada(usuario, entrega.ComentarioRevision));
                 }
 
                 Console.WriteLine("Correo enviado.");

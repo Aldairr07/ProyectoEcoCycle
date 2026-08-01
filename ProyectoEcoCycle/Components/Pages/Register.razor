@@ -6,6 +6,7 @@
 @inject IUsuarioDataService UsuarioService
 @inject AuthSessionService AuthSession
 @inject NavigationManager Navigation
+@inject IEmailService EmailService
 
 <PageTitle>Registrarse</PageTitle>
 
@@ -116,6 +117,12 @@
             MensajeError = resultado.Message;
             return;
         }
+
+        await EmailService.EnviarCorreoAsync(
+              resultado.Usuario.Correo,
+              "🎉 Bienvenido a EcoCycle",
+              EmailTemplates.Bienvenida(resultado.Usuario));
+
 
         // Se inicia sesión automáticamente después del registro.
         AuthSession.IniciarSesion(resultado.Usuario);
