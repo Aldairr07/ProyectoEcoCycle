@@ -6,15 +6,15 @@
 @inject IUsuarioDataService UsuarioService
 @inject AuthSessionService AuthSession
 @inject NavigationManager Navigation
-@inject IEmailService EmailService
 
 <PageTitle>Registrarse</PageTitle>
 
-<div class="auth-page container py-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-8 col-lg-6">
-            <div class="card auth-card shadow border-0">
-                <div class="card-body p-4 p-md-5">
+<div class="auth-page register-page">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12">
+                <div class="card auth-card register-card shadow border-0">
+                    <div class="card-body p-4 p-md-5">
                     <div class="text-center mb-4">
                         <div class="auth-icon">♻️</div>
                         <h3 class="fw-bold text-success mb-1">Crear cuenta</h3>
@@ -90,6 +90,7 @@
                         <span class="text-muted">¿Ya tienes cuenta?</span>
                         <NavLink href="/login" class="fw-semibold text-success text-decoration-none"> Inicia sesión</NavLink>
                     </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -117,12 +118,6 @@
             MensajeError = resultado.Message;
             return;
         }
-
-        await EmailService.EnviarCorreoAsync(
-              resultado.Usuario.Correo,
-              "🎉 Bienvenido a EcoCycle",
-              EmailTemplates.Bienvenida(resultado.Usuario));
-
 
         // Se inicia sesión automáticamente después del registro.
         AuthSession.IniciarSesion(resultado.Usuario);

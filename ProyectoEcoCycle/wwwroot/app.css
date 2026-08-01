@@ -111,33 +111,72 @@ body {
         color: #6c757d;
         margin-bottom: 20px;
     }
-/* Login y registro */
+/*==================================
+      LOGIN Y REGISTRO
+==================================*/
+
 .auth-page {
-    min-height: 75vh;
+    min-height: calc(100vh - 76px);
     display: flex;
+    justify-content: center;
     align-items: center;
+    padding: 40px 20px;
 }
 
 .auth-card {
-    border-radius: 22px;
+    width: 100%;
+    max-width: 650px;
+    border-radius: 24px;
     overflow: hidden;
+    box-shadow: 0 18px 45px rgba(0,0,0,.15);
+    border: none;
+}
+.auth-icon {
+    font-size: 60px;
+    margin-bottom: 15px;
 }
 
-.auth-icon {
-    font-size: 48px;
+.auth-card .card-body {
+    padding: 40px;
+}
+
+.auth-card h2 {
+    font-size: 2rem;
+    font-weight: 700;
     margin-bottom: 10px;
+}
+
+.auth-card p {
+    font-size: 1rem;
+    color: #6c757d;
+}
+
+.auth-card .form-label {
+    font-weight: 600;
+    margin-bottom: 6px;
 }
 
 .auth-card .form-control {
     border-radius: 12px;
-    padding: 11px 14px;
+    padding: 14px 16px;
+    font-size: 1rem;
 }
 
 .auth-card .btn {
     border-radius: 12px;
-    padding: 11px 14px;
+    padding: 14px;
+    font-size: 1rem;
     font-weight: 600;
 }
+
+.auth-card .btn-success {
+    background: #198754;
+    border: none;
+}
+
+    .auth-card .btn-success:hover {
+        background: #157347;
+    }
 /*==========================
         NAVBAR ECOCYCLE
 ===========================*/
@@ -484,4 +523,39 @@ body {
 
 .notificacion-card button {
     text-decoration: none;
+}
+
+/*====================================
+        SOLO PÁGINA REGISTRO
+====================================*/
+
+.register-page .register-card {
+    width: 100%;
+    max-width: 650px;
+    margin: 0 auto;
+    border-radius: 24px;
+}
+
+.register-page .card-body {
+    padding: 45px;
+}
+
+.register-page .auth-icon {
+    font-size: 60px;
+    margin-bottom: 15px;
+}
+
+.register-page h2 {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.register-page .form-control {
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.register-page .btn {
+    border-radius: 12px;
+    padding: 14px;
 }
