@@ -67,7 +67,7 @@
                                        type="password"
                                        class="form-control"
                                        @bind-Value="Registro.Contrasena"
-                                       placeholder="Mínimo 8 caracteres" />
+                                           placeholder="Mínimo 8 caracteres, 1 mayúscula, 1 minuscula y 1 número" />
                             <ValidationMessage For="@(() => Registro.Contrasena)" />
                         </div>
 
@@ -108,6 +108,14 @@
         MensajeError = string.Empty;
         MensajeExito = string.Empty;
         Procesando = true;
+
+        // Validar contraseña
+        if (!PasswordValidator.EsValida(Registro.Contrasena, out var mensaje))
+        {
+            Procesando = false;
+            MensajeError = mensaje;
+            return;
+        }
 
         var resultado = await UsuarioService.RegistrarUsuarioAsync(Registro);
 
