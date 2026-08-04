@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <Folder Include="Migrations\" />
+    <Folder Include="wwwroot\Uploads\Recompensas\" />
   </ItemGroup>
 
   <ItemGroup>

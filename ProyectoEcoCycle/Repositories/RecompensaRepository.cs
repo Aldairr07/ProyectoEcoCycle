@@ -45,7 +45,7 @@ namespace ProyectoEcoCycle.Repositories
             return await _db.Recompensas
                 .AsNoTracking()
                 .OrderBy(r => r.PuntosNecesarios)
-                .ThenBy(r => r.Descripcion)
+                .ThenBy(r => r.Nombre)
                 .ToListAsync();
         }
 
@@ -65,8 +65,11 @@ namespace ProyectoEcoCycle.Repositories
                 return recompensa;
             }
 
+            foundRecompensa.Nombre = recompensa.Nombre;
             foundRecompensa.Descripcion = recompensa.Descripcion;
             foundRecompensa.PuntosNecesarios = recompensa.PuntosNecesarios;
+            foundRecompensa.Activa = recompensa.Activa;
+            foundRecompensa.Imagen = recompensa.Imagen;
 
             await _db.SaveChangesAsync();
             return foundRecompensa;
