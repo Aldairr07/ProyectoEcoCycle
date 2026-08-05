@@ -153,35 +153,85 @@ else
                     var puntosUsuario = AuthSession.UsuarioActual?.Puntos ?? 0;
                     var tienePuntos = puntosUsuario >= recompensa.PuntosNecesarios;
 
-                    <div class="col-lg-4 col-md-6">
-                        <div class="reward-card h-100">
-                            <div class="reward-icon">🎁</div>
-                            <h4 class="fw-bold">@recompensa.Descripcion</h4>
-                            <p class="text-muted">Canje disponible dentro del programa EcoCycle.</p>
-                            <div class="reward-points mb-3">@recompensa.PuntosNecesarios puntos</div>
+                    <div class="col-lg-4 col-md-6 mb-4">
 
-                            @if (AuthSession.EsAdministrador)
-                            {
-                                <div class="d-flex gap-2">
-                                    <button class="btn btn-outline-success flex-fill" @onclick="() => EditarRecompensa(recompensa)">Editar</button>
-                                    <button class="btn btn-outline-danger flex-fill" @onclick="() => EliminarRecompensaAsync(recompensa.IdRecompensa)">Eliminar</button>
+                        <div class="reward-card h-100">
+
+                            <div class="reward-image">
+
+                                @if (!string.IsNullOrWhiteSpace(recompensa.Imagen))
+                                {
+                                    <img src="@recompensa.Imagen"
+                                         alt="@recompensa.Nombre" />
+                                }
+                                else
+                                {
+                                    <img src="/images/recompensa-default.png"
+                                         alt="Sin imagen" />
+                                }
+
+                            </div>
+
+                            <div class="reward-body">
+
+                                <h4 class="reward-title">
+                                    @recompensa.Nombre
+                                </h4>
+
+                                <p class="reward-description">
+                                    @recompensa.Descripcion
+                                </p>
+
+                                <div class="reward-points mb-3">
+                                    ⭐ @recompensa.PuntosNecesarios puntos
                                 </div>
-                            }
-                            else if (yaCanjeada)
-                            {
-                                <button class="btn btn-secondary w-100" disabled>Ya canjeada</button>
-                            }
-                            else if (!tienePuntos)
-                            {
-                                <button class="btn btn-outline-secondary w-100" disabled>Puntos insuficientes</button>
-                            }
-                            else
-                            {
-                                <button class="btn btn-success w-100" @onclick="() => CanjearAsync(recompensa.IdRecompensa)">
-                                    Canjear
-                                </button>
-                            }
+
+                                @if (AuthSession.EsAdministrador)
+                                {
+                                    <div class="d-grid gap-2">
+
+                                        <button class="btn btn-warning"
+                                                @onclick="() => EditarRecompensa(recompensa)">
+
+                                            ✏ Editar
+
+                                        </button>
+
+                                        <button class="btn btn-danger"
+                                                @onclick="() => EliminarRecompensaAsync(recompensa.IdRecompensa)">
+
+                                            🗑 Eliminar
+
+                                        </button>
+
+                                    </div>
+                                }
+                                else if (yaCanjeada)
+                                {
+                                    <button class="btn btn-secondary w-100" disabled>
+                                        ✔ Ya canjeada
+                                    </button>
+                                }
+                                else if (!tienePuntos)
+                                {
+                                    <button class="btn btn-outline-secondary w-100" disabled>
+                                        ⭐ Puntos insuficientes
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-success w-100"
+                                            @onclick="() => CanjearAsync(recompensa.IdRecompensa)">
+
+                                        🎁 Canjear recompensa
+
+                                    </button>
+                                }
+
+                            </div>
+
                         </div>
+
                     </div>
                 }
             </div>

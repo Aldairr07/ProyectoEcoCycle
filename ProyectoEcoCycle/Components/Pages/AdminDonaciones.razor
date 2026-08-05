@@ -4,8 +4,11 @@
 @using ProyectoEcoCycle.Components.Data
 @using ProyectoEcoCycle.Services
 @using ProyectoEcoCycle.Shared.Domain
+@using ProyectoEcoCycle.Contracts.Services
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
+@inject IEmailService EmailService
+
 
 <PageTitle>Administrar donaciones</PageTitle>
 
@@ -386,12 +389,12 @@
         entrega.IdAdministradorRevision = AuthSession.UsuarioActual.IdUsuario;
         entrega.ComentarioRevision = donacion.ComentarioTemporal?.Trim() ?? string.Empty;
 
+        var usuario = await db.Usuarios
+            .FirstOrDefaultAsync(u => u.IdUsuario == entrega.IdUsuario);
+
         if (nuevoEstado == EntregaEstados.Aprobada)
         {
-            var usuario = await db.Usuarios
-                .FirstOrDefaultAsync(u => u.IdUsuario == entrega.IdUsuario);
-
-            if (usuario is not null)
+            if (usuario != null)
             {
                 usuario.Puntos += entrega.PuntosCalculados;
             }
@@ -416,7 +419,40 @@
                 Fecha = DateTime.Now
             });
         }
+
         await db.SaveChangesAsync();
+
+        if (usuario != null)
+        {
+            try
+            {
+                Console.WriteLine("Enviando correo...");
+
+                if (nuevoEstado == EntregaEstados.Aprobada)
+                {
+                    await EmailService.EnviarCorreoAsync(
+                        usuario.Correo,
+                        "✅ Donación aprobada | EcoCycle",
+                        EmailTemplates.DonacionAprobada(usuario, entrega.PuntosCalculados));
+                }
+                else
+                {
+                    string comentario = string.IsNullOrWhiteSpace(entrega.ComentarioRevision)
+                    ? "No se proporcionó un comentario."
+                    : entrega.ComentarioRevision;
+                    await EmailService.EnviarCorreoAsync(
+                        usuario.Correo,
+                        "⚠ Estado de tu donación | EcoCycle",
+                        EmailTemplates.DonacionRechazada(usuario, entrega.ComentarioRevision));
+                }
+
+                Console.WriteLine("Correo enviado.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.ToString());
+            }
+        }
 
         donacion.Procesando = false;
         EsExito = true;

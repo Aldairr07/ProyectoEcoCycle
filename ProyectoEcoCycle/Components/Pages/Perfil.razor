@@ -11,6 +11,7 @@
 @inject IWebHostEnvironment Environment
 @inject PasswordService PasswordService
 @inject IJSRuntime JS
+@inject IEmailService EmailService
 
 <PageTitle>Mi Perfil</PageTitle>
 
@@ -516,6 +517,11 @@ else
 
         Usuario = await UsuarioService.GetUsuarioByIdAsync(Usuario.IdUsuario);
 
+        await EmailService.EnviarCorreoAsync(
+            Usuario.Correo,
+            "🔒 Contraseña actualizada | EcoCycle",
+            EmailTemplates.PasswordCambiada(Usuario));
+
         PasswordActual = "";
         PasswordNueva = "";
         ConfirmarPassword = "";
@@ -556,6 +562,10 @@ else
 
         try
         {
+            await EmailService.EnviarCorreoAsync(
+            Usuario.Correo,
+            "👋 Tu cuenta de EcoCycle ha sido eliminada",
+            EmailTemplates.CuentaEliminada(Usuario));
             await UsuarioService.DeleteUsuarioAsync(Usuario.IdUsuario);
 
             AuthSession.CerrarSesion();

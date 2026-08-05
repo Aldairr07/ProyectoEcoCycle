@@ -21,9 +21,9 @@ public class CorreoRealistaAttribute : ValidationAttribute
             return new ValidationResult("El correo debe tener mínimo 6 caracteres.");
         }
 
-        if (correo.Length > 100)
+        if (correo.Length > 300)
         {
-            return new ValidationResult("El correo no debe superar los 100 caracteres.");
+            return new ValidationResult("El correo no debe superar los 30 caracteres.");
         }
 
         if (correo.Contains(' '))

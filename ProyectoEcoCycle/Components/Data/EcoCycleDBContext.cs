@@ -198,14 +198,23 @@ namespace ProyectoEcoCycle.Components.Data
                 entity.Property(e => e.IdRecompensa)
                       .ValueGeneratedOnAdd();
 
+                entity.Property(e => e.Nombre)
+                      .HasMaxLength(120)
+                      .IsRequired();
+
                 entity.Property(e => e.Descripcion)
                       .HasMaxLength(255)
                       .IsRequired();
 
                 entity.Property(e => e.PuntosNecesarios)
                       .IsRequired();
-            });
 
+                entity.Property(e => e.Activa)
+                      .HasDefaultValue(true);
+
+                entity.Property(e => e.Imagen)
+                      .HasMaxLength(255);
+            });
             // Tabla UsuarioRecompensa
             modelBuilder.Entity<UsuarioRecompensa>(entity =>
             {

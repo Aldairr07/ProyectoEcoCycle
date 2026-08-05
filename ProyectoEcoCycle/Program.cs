@@ -4,10 +4,14 @@ using ProyectoEcoCycle.Components;
 using ProyectoEcoCycle.Components.Data;
 using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Contracts.Services;
+using ProyectoEcoCycle.Models;
 using ProyectoEcoCycle.Repositories;
 using ProyectoEcoCycle.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
 
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -17,6 +21,8 @@ builder.Services.AddDbContextFactory<EcocycleDBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
         .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
 });
+
+
 
 // Servicios de usuario, registro, login y sesión simple para Blazor Server.
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -39,6 +45,8 @@ builder.Services.AddScoped<IEntregaRepository, EntregaRepository>();
 builder.Services.AddScoped<IEntregaDataService, EntregaDataService>();
 builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
 builder.Services.AddScoped<INotificacionDataService, NotificacionDataService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+
 
 var app = builder.Build();
 

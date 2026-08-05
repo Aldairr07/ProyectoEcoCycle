@@ -9,11 +9,12 @@
 
 <PageTitle>Registrarse</PageTitle>
 
-<div class="auth-page container py-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-8 col-lg-6">
-            <div class="card auth-card shadow border-0">
-                <div class="card-body p-4 p-md-5">
+<div class="auth-page register-page">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12">
+                <div class="card auth-card register-card shadow border-0">
+                    <div class="card-body p-4 p-md-5">
                     <div class="text-center mb-4">
                         <div class="auth-icon">♻️</div>
                         <h3 class="fw-bold text-success mb-1">Crear cuenta</h3>
@@ -66,7 +67,7 @@
                                        type="password"
                                        class="form-control"
                                        @bind-Value="Registro.Contrasena"
-                                       placeholder="Mínimo 8 caracteres" />
+                                           placeholder="Mínimo 8 caracteres, 1 mayúscula, 1 minuscula y 1 número" />
                             <ValidationMessage For="@(() => Registro.Contrasena)" />
                         </div>
 
@@ -89,6 +90,7 @@
                         <span class="text-muted">¿Ya tienes cuenta?</span>
                         <NavLink href="/login" class="fw-semibold text-success text-decoration-none"> Inicia sesión</NavLink>
                     </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -106,6 +108,14 @@
         MensajeError = string.Empty;
         MensajeExito = string.Empty;
         Procesando = true;
+
+        // Validar contraseña
+        if (!PasswordValidator.EsValida(Registro.Contrasena, out var mensaje))
+        {
+            Procesando = false;
+            MensajeError = mensaje;
+            return;
+        }
 
         var resultado = await UsuarioService.RegistrarUsuarioAsync(Registro);
 
