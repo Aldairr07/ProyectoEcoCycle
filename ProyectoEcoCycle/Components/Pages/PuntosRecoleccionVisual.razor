@@ -105,6 +105,18 @@ else
                                 <label class="form-label">Dirección</label>
                                 <input class="form-control" @bind="PuntoForm.Direccion" placeholder="Av. Principal #120" />
                             </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Estado</label>
+                                <input class="form-control"
+                                       @bind="PuntoForm.Estado"
+                                       placeholder="Ej. Guerrero" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Municipio</label>
+                                <input class="form-control"
+                                       @bind="PuntoForm.Municipio"
+                                       placeholder="Ej. Iguala" />
+                            </div>
 
                             <div class="col-md-6">
                                 <label class="form-label">Latitud</label>
@@ -175,6 +187,13 @@ else
                                     <span class="badge bg-success-subtle text-success">Activo</span>
                                 </div>
                                 <p class="text-muted mb-2">@punto.Direccion</p>
+                                <p class="mb-2">
+                                    <strong>Estado:</strong> @punto.Estado
+                                </p>
+                                <p class="mb-2">
+                                    <strong>Municipio:</strong> @punto.Municipio
+                                </p>
+
                                 <p>
                                     <strong>Latitud:</strong> @punto.Latitud
                                 </p>
@@ -212,6 +231,9 @@ else
         public string Direccion { get; set; } = string.Empty;
 
         public string Empresa { get; set; } = string.Empty;
+        public string Estado { get; set; } = string.Empty;
+        public string Municipio { get; set; } = string.Empty;
+
     }
     private List<PuntoRecoleccion> Puntos { get; set; } = new();
     private List<EmpresaRecolectora> Empresas { get; set; } = new();
@@ -235,6 +257,8 @@ else
 
         var texto = Filtro.Trim().ToLower();
         return p.Direccion.ToLower().Contains(texto)
+            || p.Estado.ToLower().Contains(texto)
+            || p.Municipio.ToLower().Contains(texto)
             || p.Latitud.ToString().Contains(texto)
             || p.Longitud.ToString().Contains(texto)
             || ObtenerEmpresa(p.IdEmpresa).ToLower().Contains(texto);
@@ -346,6 +370,16 @@ else
             MensajeError = "La longitud debe estar entre -180 y 180.";
             return;
         }
+        if (string.IsNullOrWhiteSpace(PuntoForm.Estado))
+        {
+            MensajeError = "El estado es obligatorio.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PuntoForm.Municipio))
+        {
+            MensajeError = "El municipio es obligatorio.";
+            return;
+        }
 
         GuardandoPunto = true;
 
@@ -353,6 +387,8 @@ else
         {
             IdPunto = PuntoForm.IdPunto,
             Direccion = PuntoForm.Direccion.Trim(),
+            Estado = PuntoForm.Estado.Trim(),
+            Municipio = PuntoForm.Municipio.Trim(),
             Latitud = PuntoForm.Latitud,
             Longitud = PuntoForm.Longitud,
             IdEmpresa = PuntoForm.IdEmpresa
@@ -381,6 +417,8 @@ else
         {
             IdPunto = punto.IdPunto,
             Direccion = punto.Direccion,
+            Estado = punto.Estado,
+            Municipio = punto.Municipio,
             Latitud = punto.Latitud,
             Longitud = punto.Longitud,
             IdEmpresa = punto.IdEmpresa
@@ -424,6 +462,8 @@ else
                 Latitud = p.Latitud,
                 Longitud = p.Longitud,
                 Direccion = p.Direccion,
+                Estado = p.Estado,
+                Municipio = p.Municipio,
                 Empresa = ObtenerEmpresa(p.IdEmpresa)
             })
             .ToList();

@@ -112,6 +112,14 @@ namespace ProyectoEcoCycle.Components.Data
                       .WithMany()
                       .HasForeignKey(e => e.IdEmpresa)
                       .HasConstraintName("fk_punto_empresa");
+
+                entity.Property(e => e.Estado)
+                      .HasMaxLength(100)
+                      .IsRequired();
+
+                entity.Property(e => e.Municipio)
+                      .HasMaxLength(100)
+                      .IsRequired();
             });
             // Tabla MaterialReciclable
             modelBuilder.Entity<MaterialReciclable>(entity =>
@@ -175,6 +183,14 @@ namespace ProyectoEcoCycle.Components.Data
 
                 entity.Property(e => e.IdMaterial)
                       .IsRequired();
+
+                entity.Property(e => e.IdPunto)
+                      .IsRequired();
+
+                entity.HasOne<PuntoRecoleccion>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdPunto)
+                      .HasConstraintName("fk_entrega_punto");
 
                 entity.HasOne<Usuario>()
                       .WithMany()

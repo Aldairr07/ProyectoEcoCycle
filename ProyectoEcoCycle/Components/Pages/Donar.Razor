@@ -5,8 +5,10 @@
 @using ProyectoEcoCycle.Components.Data
 @using ProyectoEcoCycle.Services
 @using ProyectoEcoCycle.Shared.Domain
+@using ProyectoEcoCycle.Contracts.Services
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
+@inject IPuntoRecoleccionDataService PuntoService
 
 <PageTitle>Donar material</PageTitle>
 
@@ -64,6 +66,34 @@
                                             }
                                         </InputSelect>
                                         <ValidationMessage For="@(() => Formulario.TipoMaterial)" />
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Estado</label>
+                                        <InputSelect class="form-select" @bind-Value="Formulario.Estado" @bind-Value:after="OnEstadoCambiado">
+                                            <option value="">Selecciona un estado</option>
+                                            @foreach (var estado in EstadosDisponibles)
+                                            {
+                                                <option value="@estado">@estado</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => Formulario.Estado)" />
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Punto de recolección</label>
+                                        <InputSelect class="form-select" @bind-Value="Formulario.IdPunto" disabled="@(string.IsNullOrWhiteSpace(Formulario.Estado))">
+                                            <option value="0">@(string.IsNullOrWhiteSpace(Formulario.Estado) ? "Primero selecciona un estado" : "Selecciona un punto de recolección")</option>
+                                            @foreach (var punto in PuntosFiltrados)
+                                            {
+                                                <option value="@punto.IdPunto">@punto.Direccion (@punto.Municipio)</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => Formulario.IdPunto)" />
+                                        @if (!string.IsNullOrWhiteSpace(Formulario.Estado) && !PuntosFiltrados.Any())
+                                        {
+                                            <small class="text-danger">No hay puntos de recolección registrados en este estado.</small>
+                                        }
                                     </div>
 
                                     <div class="mb-3">
@@ -169,6 +199,34 @@
     private string Mensaje { get; set; } = string.Empty;
     private bool EsExito { get; set; }
 
+    private List<PuntoRecoleccion> Puntos { get; set; } = new();
+
+    private List<string> EstadosDisponibles =>
+        Puntos.Select(p => p.Estado)
+              .Where(e => !string.IsNullOrWhiteSpace(e))
+              .Distinct()
+              .OrderBy(e => e)
+              .ToList();
+
+    private List<PuntoRecoleccion> PuntosFiltrados =>
+        string.IsNullOrWhiteSpace(Formulario.Estado)
+            ? new List<PuntoRecoleccion>()
+            : Puntos.Where(p => p.Estado == Formulario.Estado).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
+    }
+
+    private void OnEstadoCambiado()
+    {
+        // Si el punto elegido previamente no pertenece al nuevo estado, se limpia.
+        if (!PuntosFiltrados.Any(p => p.IdPunto == Formulario.IdPunto))
+        {
+            Formulario.IdPunto = 0;
+        }
+    }
+
     private List<MaterialPuntos> Materiales { get; } = new()
     {
         new("Plástico", 10),
@@ -204,6 +262,18 @@
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(Formulario.Estado))
+        {
+            Mensaje = "Selecciona un estado.";
+            return;
+        }
+
+        if (Formulario.IdPunto <= 0)
+        {
+            Mensaje = "Selecciona un punto de recolección.";
+            return;
+        }
+
         var puntos = CalcularPuntos(Formulario.TipoMaterial, Formulario.Peso);
 
         if (puntos <= 0)
@@ -232,7 +302,8 @@
             IdUsuario = AuthSession.UsuarioActual.IdUsuario,
             IdMaterial = material.IdMaterial,
             PuntosCalculados = puntos,
-            Observaciones = Formulario.Observaciones?.Trim() ?? string.Empty
+            Observaciones = Formulario.Observaciones?.Trim() ?? string.Empty,
+            IdPunto = Formulario.IdPunto
         };
 
         db.Entregas.Add(entrega);
@@ -250,6 +321,12 @@
     {
         [Required(ErrorMessage = "Selecciona un tipo de material.")]
         public string TipoMaterial { get; set; } = "Plástico";
+
+        [Required(ErrorMessage = "Selecciona un estado.")]
+        public string Estado { get; set; } = string.Empty;
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona un punto de recolección.")]
+        public int IdPunto { get; set; }
 
         [Range(0.01, 10000, ErrorMessage = "El peso debe ser mayor a 0.")]
         public double Peso { get; set; } = 1;
