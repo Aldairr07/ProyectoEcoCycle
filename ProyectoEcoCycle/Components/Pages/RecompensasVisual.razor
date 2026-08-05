@@ -1,0 +1,480 @@
+@page "/recompensas"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject AuthSessionService AuthSession
+@inject IRecompensaDataService RecompensaService
+@inject IUsuarioRecompensaDataService UsuarioRecompensaService
+@inject IUsuarioDataService UsuarioService
+@inject NavigationManager Navigation
+
+<PageTitle>Recompensas</PageTitle>
+
+@if (!AuthSession.EstaAutenticado)
+{
+    <div class="rewards-page container-fluid py-4">
+        <div class="alert alert-warning shadow-sm border-0">
+            Debes iniciar sesión para consultar recompensas.
+            <a href="/login" class="alert-link">Ir al login</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="rewards-page container-fluid py-4">
+        <div class="rewards-hero mb-4">
+            <div>
+                <span class="badge bg-light text-success mb-2">@(AuthSession.EsAdministrador ? "Administración" : "Usuario")</span>
+                <h1 class="fw-bold mb-2">Recompensas</h1>
+                <p class="mb-0">Administra beneficios o canjea recompensas usando tus puntos EcoCycle.</p>
+            </div>
+            <div class="rewards-hero-icon">🎁</div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(MensajeExito))
+        {
+            <div class="alert alert-success border-0 shadow-sm">@MensajeExito</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div class="alert alert-danger border-0 shadow-sm">@MensajeError</div>
+        }
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="points-card h-100">
+                    <span>⭐</span>
+                    <div>
+                        <p class="text-muted mb-0">Tus puntos actuales</p>
+                        <h2 class="fw-bold mb-0">@(AuthSession.UsuarioActual?.Puntos ?? 0)</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="input-group shadow-sm h-100">
+                    <span class="input-group-text bg-white">🔎</span>
+                    <input class="form-control" placeholder="Buscar recompensa"
+                           @bind="Filtro" @bind:event="oninput" />
+                </div>
+            </div>
+        </div>
+
+        @if (AuthSession.EsAdministrador)
+        {
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="reward-admin-card h-100">
+                        <h4 class="fw-bold mb-3">@(EditandoRecompensa ? "Editar recompensa" : "Agregar recompensa")</h4>
+
+                        <div class="mb-3">
+                            <label class="form-label">Descripción</label>
+                            <input class="form-control" @bind="RecompensaForm.Descripcion" placeholder="Ej. Cupón de descuento ecológico" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Puntos necesarios</label>
+                            <input type="number" class="form-control" @bind="RecompensaForm.PuntosNecesarios" />
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success flex-fill" @onclick="GuardarRecompensaAsync" disabled="@GuardandoRecompensa">
+                                @(GuardandoRecompensa ? "Guardando..." : EditandoRecompensa ? "Actualizar" : "Guardar")
+                            </button>
+                            @if (EditandoRecompensa)
+                            {
+                                <button class="btn btn-outline-secondary" @onclick="CancelarEdicion">Cancelar</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="reward-admin-card h-100">
+                        <h4 class="fw-bold mb-3">Asignar puntos a usuarios</h4>
+                        <p class="text-muted small mb-3">Esto permite probar el canje de recompensas mientras se implementa el módulo de entregas.</p>
+
+                        <div class="table-responsive admin-points-table">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th>Rol</th>
+                                        <th style="width: 160px;">Puntos</th>
+                                        <th style="width: 120px;">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var usuario in UsuariosPuntos)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@usuario.Usuario.Nombre</strong><br />
+                                                <small class="text-muted">@usuario.Usuario.Correo</small>
+                                            </td>
+                                            <td><span class="badge bg-secondary">@usuario.Usuario.Rol</span></td>
+                                            <td>
+                                                <input type="number" class="form-control" @bind="usuario.Puntos" />
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-outline-success btn-sm" @onclick="() => GuardarPuntosUsuarioAsync(usuario)" disabled="@usuario.Guardando">
+                                                    @(usuario.Guardando ? "..." : "Guardar")
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Cargando)
+        {
+            <div class="alert alert-info border-0 shadow-sm">Cargando recompensas...</div>
+        }
+        else if (!RecompensasFiltradas.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon">🎁</div>
+                <h4>No hay recompensas registradas</h4>
+                <p class="text-muted mb-0">Cuando el administrador agregue recompensas, aparecerán aquí.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var recompensa in RecompensasFiltradas)
+                {
+                    var yaCanjeada = RecompensasCanjeadas.Contains(recompensa.IdRecompensa);
+                    var puntosUsuario = AuthSession.UsuarioActual?.Puntos ?? 0;
+                    var tienePuntos = puntosUsuario >= recompensa.PuntosNecesarios;
+
+                    <div class="col-lg-4 col-md-6 mb-4">
+
+                        <div class="reward-card h-100">
+
+                            <div class="reward-image">
+
+                                @if (!string.IsNullOrWhiteSpace(recompensa.Imagen))
+                                {
+                                    <img src="@recompensa.Imagen"
+                                         alt="@recompensa.Nombre" />
+                                }
+                                else
+                                {
+                                    <img src="/images/recompensa-default.png"
+                                         alt="Sin imagen" />
+                                }
+
+                            </div>
+
+                            <div class="reward-body">
+
+                                <h4 class="reward-title">
+                                    @recompensa.Nombre
+                                </h4>
+
+                                <p class="reward-description">
+                                    @recompensa.Descripcion
+                                </p>
+
+                                <div class="reward-points mb-3">
+                                    ⭐ @recompensa.PuntosNecesarios puntos
+                                </div>
+
+                                @if (AuthSession.EsAdministrador)
+                                {
+                                    <div class="d-grid gap-2">
+
+                                        <button class="btn btn-warning"
+                                                @onclick="() => EditarRecompensa(recompensa)">
+
+                                            ✏ Editar
+
+                                        </button>
+
+                                        <button class="btn btn-danger"
+                                                @onclick="() => EliminarRecompensaAsync(recompensa.IdRecompensa)">
+
+                                            🗑 Eliminar
+
+                                        </button>
+
+                                    </div>
+                                }
+                                else if (yaCanjeada)
+                                {
+                                    <button class="btn btn-secondary w-100" disabled>
+                                        ✔ Ya canjeada
+                                    </button>
+                                }
+                                else if (!tienePuntos)
+                                {
+                                    <button class="btn btn-outline-secondary w-100" disabled>
+                                        ⭐ Puntos insuficientes
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-success w-100"
+                                            @onclick="() => CanjearAsync(recompensa.IdRecompensa)">
+
+                                        🎁 Canjear recompensa
+
+                                    </button>
+                                }
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+            </div>
+        }
+
+        @if (!AuthSession.EsAdministrador && HistorialCanjes.Any())
+        {
+            <div class="history-card mt-4">
+                <h4 class="fw-bold mb-3">Mis recompensas canjeadas</h4>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Recompensa</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var canje in HistorialCanjes)
+                            {
+                                <tr>
+                                    <td>@ObtenerDescripcionRecompensa(canje.IdRecompensa)</td>
+                                    <td>@canje.FechaCanje.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Recompensa> Recompensas { get; set; } = new();
+    private List<UsuarioRecompensa> HistorialCanjes { get; set; } = new();
+    private List<UsuarioPuntosViewModel> UsuariosPuntos { get; set; } = new();
+    private Recompensa RecompensaForm { get; set; } = new();
+    private HashSet<int> RecompensasCanjeadas { get; set; } = new();
+    private string Filtro { get; set; } = string.Empty;
+    private string MensajeExito { get; set; } = string.Empty;
+    private string MensajeError { get; set; } = string.Empty;
+    private bool Cargando { get; set; }
+    private bool GuardandoRecompensa { get; set; }
+    private bool EditandoRecompensa => RecompensaForm.IdRecompensa > 0;
+
+    private IEnumerable<Recompensa> RecompensasFiltradas => Recompensas.Where(r =>
+    {
+        if (string.IsNullOrWhiteSpace(Filtro))
+        {
+            return true;
+        }
+
+        return r.Descripcion.ToLower().Contains(Filtro.Trim().ToLower());
+    });
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EstaAutenticado)
+        {
+            return;
+        }
+
+        await CargarDatosAsync();
+    }
+
+    private async Task CargarDatosAsync()
+    {
+        Cargando = true;
+        Recompensas = (await RecompensaService.GetAllRecompensaAsync()).ToList();
+
+        if (AuthSession.UsuarioActual is not null)
+        {
+            HistorialCanjes = (await UsuarioRecompensaService.GetUsuarioRecompensasByUsuarioAsync(AuthSession.UsuarioActual.IdUsuario)).ToList();
+            RecompensasCanjeadas = HistorialCanjes.Select(c => c.IdRecompensa).ToHashSet();
+        }
+
+        if (AuthSession.EsAdministrador)
+        {
+            var usuarios = await UsuarioService.GetAllUsuarioAsync();
+            UsuariosPuntos = usuarios
+                .OrderBy(u => u.Nombre)
+                .Select(u => new UsuarioPuntosViewModel
+                {
+                    Usuario = u,
+                    Puntos = u.Puntos
+                })
+                .ToList();
+        }
+
+        Cargando = false;
+    }
+
+    private async Task GuardarRecompensaAsync()
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para guardar recompensas.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(RecompensaForm.Descripcion))
+        {
+            MensajeError = "La descripción de la recompensa es obligatoria.";
+            return;
+        }
+
+        if (RecompensaForm.PuntosNecesarios <= 0)
+        {
+            MensajeError = "Los puntos necesarios deben ser mayores a 0.";
+            return;
+        }
+
+        GuardandoRecompensa = true;
+
+        var recompensa = new Recompensa
+        {
+            IdRecompensa = RecompensaForm.IdRecompensa,
+            Descripcion = RecompensaForm.Descripcion.Trim(),
+            PuntosNecesarios = RecompensaForm.PuntosNecesarios
+        };
+
+        if (EditandoRecompensa)
+        {
+            await RecompensaService.UpdateRecompensaAsync(recompensa);
+            MensajeExito = "Recompensa actualizada correctamente.";
+        }
+        else
+        {
+            await RecompensaService.AddRecompensaAsync(recompensa);
+            MensajeExito = "Recompensa registrada correctamente.";
+        }
+
+        GuardandoRecompensa = false;
+        RecompensaForm = new Recompensa();
+        await CargarDatosAsync();
+    }
+
+    private void EditarRecompensa(Recompensa recompensa)
+    {
+        LimpiarMensajes();
+        RecompensaForm = new Recompensa
+        {
+            IdRecompensa = recompensa.IdRecompensa,
+            Descripcion = recompensa.Descripcion,
+            PuntosNecesarios = recompensa.PuntosNecesarios
+        };
+    }
+
+    private void CancelarEdicion()
+    {
+        RecompensaForm = new Recompensa();
+        LimpiarMensajes();
+    }
+
+    private async Task EliminarRecompensaAsync(int idRecompensa)
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para eliminar recompensas.";
+            return;
+        }
+
+        try
+        {
+            await RecompensaService.DeleteRecompensaAsync(idRecompensa);
+            MensajeExito = "Recompensa eliminada correctamente.";
+            await CargarDatosAsync();
+        }
+        catch
+        {
+            MensajeError = "No se pudo eliminar la recompensa porque ya tiene canjes relacionados.";
+        }
+    }
+
+    private async Task CanjearAsync(int idRecompensa)
+    {
+        LimpiarMensajes();
+
+        if (AuthSession.UsuarioActual is null)
+        {
+            MensajeError = "Debes iniciar sesión para canjear recompensas.";
+            return;
+        }
+
+        var resultado = await RecompensaService.CanjearRecompensaAsync(AuthSession.UsuarioActual.IdUsuario, idRecompensa);
+
+        if (!resultado.Success || resultado.Usuario is null)
+        {
+            MensajeError = resultado.Message;
+            return;
+        }
+
+        AuthSession.ActualizarUsuarioActual(resultado.Usuario);
+        MensajeExito = resultado.Message;
+        await CargarDatosAsync();
+    }
+
+    private async Task GuardarPuntosUsuarioAsync(UsuarioPuntosViewModel item)
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para modificar puntos.";
+            return;
+        }
+
+        if (item.Puntos < 0)
+        {
+            MensajeError = "Los puntos no pueden ser negativos.";
+            return;
+        }
+
+        item.Guardando = true;
+        item.Usuario.Puntos = item.Puntos;
+        var usuarioActualizado = await UsuarioService.UpdateUsuarioAsync(item.Usuario);
+        item.Guardando = false;
+
+        AuthSession.ActualizarUsuarioActual(usuarioActualizado);
+        MensajeExito = $"Puntos actualizados para {usuarioActualizado.Nombre}.";
+        await CargarDatosAsync();
+    }
+
+    private string ObtenerDescripcionRecompensa(int idRecompensa)
+    {
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion ?? "Recompensa no disponible";
+    }
+
+    private void LimpiarMensajes()
+    {
+        MensajeExito = string.Empty;
+        MensajeError = string.Empty;
+    }
+
+    private class UsuarioPuntosViewModel
+    {
+        public Usuario Usuario { get; set; } = new();
+        public int Puntos { get; set; }
+        public bool Guardando { get; set; }
+    }
+}

@@ -1,4 +1,4 @@
-﻿namespace ProyectoEcoCycle.Components.Data
+namespace ProyectoEcoCycle.Components.Data
 {
     using Microsoft.EntityFrameworkCore;
     using ProyectoEcoCycle.Shared.Domain;
@@ -51,6 +51,18 @@
 
                 entity.Property(e => e.Puntos)
                       .HasDefaultValue(0);
+
+                entity.Property(e => e.Rol)
+                      .HasMaxLength(30)
+                      .IsRequired()
+                      .HasDefaultValue(UsuarioRoles.Usuario);
+
+                entity.Property(e => e.FotoPerfil)
+                      .HasMaxLength(255);
+
+                entity.Property(e => e.FechaRegistro)
+                      .HasColumnType("datetime2")
+                      .HasDefaultValueSql("GETDATE()");
             });
 
             // Tabla EmpresaRecolectora
@@ -87,9 +99,11 @@
                       .HasMaxLength(255)
                       .IsRequired();
 
-                entity.Property(e => e.UbicacionGps)
-                      .HasColumnName("Ubicacion_gps")
-                      .HasMaxLength(100);
+                entity.Property(e => e.Latitud)
+                      .IsRequired();
+
+                entity.Property(e => e.Longitud)
+                      .IsRequired();
 
                 entity.Property(e => e.IdEmpresa)
                       .IsRequired();
@@ -99,7 +113,6 @@
                       .HasForeignKey(e => e.IdEmpresa)
                       .HasConstraintName("fk_punto_empresa");
             });
-
             // Tabla MaterialReciclable
             modelBuilder.Entity<MaterialReciclable>(entity =>
             {
@@ -131,12 +144,31 @@
                       .ValueGeneratedOnAdd();
 
                 entity.Property(e => e.Fecha)
-                      .HasColumnType("date")
+                      .HasColumnType("datetime2")
                       .IsRequired();
 
                 entity.Property(e => e.Estado)
                       .HasMaxLength(50)
-                      .IsRequired();
+                      .IsRequired()
+                      .HasDefaultValue(EntregaEstados.Pendiente);
+
+                entity.Property(e => e.PuntosCalculados)
+                      .IsRequired()
+                      .HasDefaultValue(0);
+
+                entity.Property(e => e.Observaciones)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
+
+                entity.Property(e => e.FechaRevision)
+                      .HasColumnType("datetime2");
+
+                entity.Property(e => e.IdAdministradorRevision)
+                      .IsRequired(false);
+
+                entity.Property(e => e.ComentarioRevision)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
 
                 entity.Property(e => e.IdUsuario)
                       .IsRequired();
@@ -166,14 +198,23 @@
                 entity.Property(e => e.IdRecompensa)
                       .ValueGeneratedOnAdd();
 
+                entity.Property(e => e.Nombre)
+                      .HasMaxLength(120)
+                      .IsRequired();
+
                 entity.Property(e => e.Descripcion)
                       .HasMaxLength(255)
                       .IsRequired();
 
                 entity.Property(e => e.PuntosNecesarios)
                       .IsRequired();
-            });
 
+                entity.Property(e => e.Activa)
+                      .HasDefaultValue(true);
+
+                entity.Property(e => e.Imagen)
+                      .HasMaxLength(255);
+            });
             // Tabla UsuarioRecompensa
             modelBuilder.Entity<UsuarioRecompensa>(entity =>
             {
@@ -215,6 +256,13 @@
                 entity.Property(e => e.Tipo)
                       .HasMaxLength(50)
                       .IsRequired();
+
+                entity.Property(e => e.Fecha)
+                      .HasColumnType("datetime2")
+                      .IsRequired();
+
+                entity.Property(e => e.Leida)
+                      .HasDefaultValue(false);
 
                 entity.Property(e => e.IdUsuario)
                       .IsRequired();

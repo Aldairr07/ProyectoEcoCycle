@@ -1,0 +1,581 @@
+﻿@page "/perfil"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Components.Forms
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+
+@inject AuthSessionService AuthSession
+@inject IUsuarioDataService UsuarioService
+@inject NavigationManager Navigation
+@inject IWebHostEnvironment Environment
+@inject PasswordService PasswordService
+@inject IJSRuntime JS
+@inject IEmailService EmailService
+
+<PageTitle>Mi Perfil</PageTitle>
+
+@if (!AuthSession.EstaAutenticado)
+{
+    <div class="container py-5">
+        <div class="alert alert-warning">
+            Debes iniciar sesión.
+        </div>
+    </div>
+}
+else
+{
+    <div class="eco-page container-fluid py-4">
+
+        <div class="eco-hero mb-4">
+
+            <div>
+
+                <span class="badge bg-light text-success mb-2">
+                    @(AuthSession.EsAdministrador ? "Administrador" : "Usuario")
+                </span>
+
+                <h1 class="fw-bold">
+                    Mi perfil
+                </h1>
+
+                <p class="mb-0">
+                    Administra la información de tu cuenta.
+                </p>
+
+            </div>
+
+            <div class="eco-hero-icon">
+
+                👤
+
+            </div>
+
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(MensajeExito))
+        {
+            <div class="alert alert-success">
+                @MensajeExito
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div class="alert alert-danger">
+                @MensajeError
+            </div>
+        }
+
+        @if (Usuario != null)
+        {
+            <div class="row g-4">
+
+                <!-- PANEL IZQUIERDO -->
+                <div class="col-lg-4">
+
+                    <div class="perfil-sidebar">
+
+                        <div class="perfil-banner">
+                        </div>
+
+                        <div class="perfil-avatar-container">
+
+                            <img src="@ObtenerFotoPerfil()"
+                                 class="perfil-avatar" />
+
+                        </div>
+
+                        <InputFile OnChange="SubirFotoAsync"
+                                   accept=".jpg,.jpeg,.png"
+                                   id="fotoPerfil"
+                                   style="display:none;" />
+
+                        <label for="fotoPerfil"
+                               class="btn btn-outline-success mt-3 w-100">
+                            📷 Cambiar fotografía
+                        </label>
+
+                        <h3 class="mt-4 fw-bold">
+                            @Usuario.Nombre
+                        </h3>
+
+                        <span class="badge bg-success px-3 py-2 mt-2">
+                            @Usuario.Rol
+                        </span>
+
+                        <hr />
+
+                        <p class="text-muted mb-2">
+                            <strong>Correo</strong><br />
+                            @Usuario.Correo
+                        </p>
+
+                        <p class="text-muted mb-2">
+                            <strong>Registro</strong><br />
+                            @Usuario.FechaRegistro.ToString("dd/MM/yyyy")
+                        </p>
+
+                        @if (!AuthSession.EsAdministrador)
+                        {
+                            <div class="perfil-puntos">
+                                ⭐ @Usuario.Puntos puntos
+                            </div>
+                        }
+
+                        <div class="perfil-menu-lateral">
+
+                            <button class="@(SeccionActiva == "informacion" ? "activo" : "")"
+                                    @onclick='() => SeccionActiva = "informacion"'>
+
+                                👤 Información
+
+                            </button>
+
+                            <button class="@(SeccionActiva == "seguridad" ? "activo" : "")"
+                                    @onclick='() => SeccionActiva = "seguridad"'>
+
+                                🔒 Seguridad
+
+                            </button>
+
+                            <button class="@(SeccionActiva == "cuenta" ? "activo" : "")"
+                                    @onclick='() => SeccionActiva = "cuenta"'>
+
+                                ⚠ Cuenta
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- PANEL DERECHO -->
+                <div class="col-lg-8">
+                    @if (SeccionActiva == "informacion")
+                    {
+                        <!-- INFORMACIÓN PERSONAL -->
+                        <div class="perfil-card">
+
+                            <h4 class="fw-bold text-success mb-4">
+                                👤 Información personal
+                            </h4>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        Nombre
+                                    </label>
+
+                                    <input class="form-control"
+                                    @bind="PerfilForm.Nombre" />
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        Correo electrónico
+                                    </label>
+
+                                    <input class="form-control"
+                                    @bind="PerfilForm.Correo" />
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    <label class="form-label">
+                                        Rol
+                                    </label>
+
+                                    <input class="form-control"
+                                    value="@Usuario.Rol"
+                                    readonly />
+
+                                </div>
+
+                                @if (!AuthSession.EsAdministrador)
+                                {
+                                    <div class="col-md-6">
+
+                                        <label class="form-label">
+                                            Puntos acumulados
+                                        </label>
+
+                                        <input class="form-control"
+                                        value="@Usuario.Puntos"
+                                        readonly />
+
+                                    </div>
+                                }
+                                <div class="col-12">
+
+                                    <button class="btn btn-success w-100 mt-4"
+                                            @onclick="GuardarPerfilAsync"
+                                            disabled="@Guardando">
+
+                                        @(Guardando ? "Guardando..." : "Guardar cambios")
+
+                                    </button>
+                                </div>
+
+                        </div>
+
+                    </div>
+                    }
+                    @if (SeccionActiva == "seguridad")
+                    {
+
+                    <!-- CONTRASEÑA -->
+                    <div class="perfil-card mt-4">
+
+                        <h4 class="fw-bold text-warning mb-4">
+                            🔒 Seguridad
+                        </h4>
+
+                        <div class="row g-3">
+
+                            <div class="col-12">
+
+                                <label class="form-label">
+                                    Contraseña actual
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="PasswordActual" />
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Nueva contraseña
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="PasswordNueva" />
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Confirmar contraseña
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       @bind="ConfirmarPassword" />
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <button class="btn btn-warning"
+                                        @onclick="CambiarPasswordAsync"
+                                        disabled="@CambiandoPassword">
+
+                                    @(CambiandoPassword ? "Actualizando..." : "Cambiar contraseña")
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                    }
+                    @if (SeccionActiva == "cuenta")
+                    {
+
+                        <!-- ZONA DE PELIGRO -->
+                        <div class="perfil-card danger-card mt-4">
+
+                            <h4 class="fw-bold text-danger">
+                                ⚠ Zona de peligro
+                            </h4>
+
+                            <p>
+                                Si eliminas tu cuenta perderás todos tus datos y esta acción no podrá deshacerse.
+                            </p>
+
+                            <button class="btn btn-danger"
+                            @onclick="MostrarConfirmacionEliminarAsync">
+
+                                Eliminar cuenta
+
+                            </button>
+
+                        </div>
+
+                        @if (MostrarConfirmacionEliminar)
+                        {
+                            <div class="perfil-card danger-card mt-4">
+
+                                <h5 class="text-danger fw-bold">
+                                    Confirmar eliminación
+                                </h5>
+
+                                <p>
+                                    Escribe tu contraseña para confirmar la eliminación de la cuenta.
+                                </p>
+
+                                <div class="mb-3">
+
+                                    <label class="form-label">
+                                        Contraseña
+                                    </label>
+
+                                    <input type="password"
+                                    class="form-control"
+                                    @bind="PasswordEliminar" />
+
+                                </div>
+
+                                <button class="btn btn-danger"
+                                @onclick="EliminarCuentaAsync"
+                                disabled="@EliminandoCuenta">
+
+                                    @(EliminandoCuenta ? "Eliminando..." : "Eliminar definitivamente")
+
+                                </button>
+
+                            </div>
+                        }
+                    }
+                </div>
+                <hr class="my-4" />
+
+            </div>
+        }
+    </div>
+}
+
+@code {
+
+    private Usuario? Usuario;
+    private Usuario PerfilForm = new();
+
+    private string MensajeExito = string.Empty;
+    private string MensajeError = string.Empty;
+    private bool Guardando = false;
+    private string PasswordActual = string.Empty;
+    private string PasswordNueva = string.Empty;
+    private string ConfirmarPassword = string.Empty;
+
+    private bool CambiandoPassword = false;
+    private bool MostrarConfirmacionEliminar = false;
+
+    private string PasswordEliminar = string.Empty;
+
+    private bool EliminandoCuenta = false;
+    private string SeccionActiva = "informacion";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EstaAutenticado)
+            return;
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(AuthSession.UsuarioActual.IdUsuario);
+
+        if (Usuario != null)
+        {
+            PerfilForm = new Usuario
+            {
+                IdUsuario = Usuario.IdUsuario,
+                Nombre = Usuario.Nombre,
+                Correo = Usuario.Correo,
+                Contrasena = Usuario.Contrasena,
+                Puntos = Usuario.Puntos,
+                Rol = Usuario.Rol,
+                FotoPerfil = Usuario.FotoPerfil,
+                FechaRegistro = Usuario.FechaRegistro
+            };
+        }
+    }
+
+    private string ObtenerFotoPerfil()
+    {
+        if (Usuario == null || string.IsNullOrWhiteSpace(Usuario.FotoPerfil))
+        {
+            return "uploads/perfiles/default.png";
+        }
+
+        return Usuario.FotoPerfil;
+    }
+    private async Task GuardarPerfilAsync()
+    {
+        MensajeExito = "";
+        MensajeError = "";
+
+        if (string.IsNullOrWhiteSpace(PerfilForm.Nombre))
+        {
+            MensajeError = "El nombre es obligatorio.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PerfilForm.Correo))
+        {
+            MensajeError = "El correo es obligatorio.";
+            return;
+        }
+
+        Guardando = true;
+
+        await UsuarioService.UpdateUsuarioAsync(PerfilForm);
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(PerfilForm.IdUsuario);
+
+        Guardando = false;
+
+        MensajeExito = "Perfil actualizado correctamente.";
+    }
+
+    private async Task SubirFotoAsync(InputFileChangeEventArgs e)
+    {
+        var archivo = e.File;
+
+        if (archivo == null)
+            return;
+
+        if (!archivo.ContentType.StartsWith("image/"))
+        {
+            MensajeError = "Solo se permiten imágenes.";
+            return;
+        }
+
+        var carpeta = Path.Combine(Environment.WebRootPath, "uploads", "perfiles");
+
+        if (!Directory.Exists(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var extension = Path.GetExtension(archivo.Name);
+
+        var nombreArchivo =
+            $"usuario_{Usuario!.IdUsuario}_{DateTime.Now.Ticks}{extension}";
+
+        var rutaCompleta = Path.Combine(carpeta, nombreArchivo);
+
+        await using var stream = File.Create(rutaCompleta);
+
+        await archivo.OpenReadStream(5 * 1024 * 1024)
+                     .CopyToAsync(stream);
+
+        Usuario.FotoPerfil = $"uploads/perfiles/{nombreArchivo}";
+        PerfilForm.FotoPerfil = Usuario.FotoPerfil;
+
+        await UsuarioService.UpdateUsuarioAsync(PerfilForm);
+
+        MensajeExito = "Foto de perfil actualizada.";
+
+        StateHasChanged();
+    }
+
+    private async Task CambiarPasswordAsync()
+    {
+        MensajeError = "";
+        MensajeExito = "";
+
+        if (string.IsNullOrWhiteSpace(PasswordActual))
+        {
+            MensajeError = "Ingresa tu contraseña actual.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PasswordNueva))
+        {
+            MensajeError = "Ingresa una nueva contraseña.";
+            return;
+        }
+
+        if (PasswordNueva != ConfirmarPassword)
+        {
+            MensajeError = "Las contraseñas nuevas no coinciden.";
+            return;
+        }
+
+        if (!PasswordService.VerifyPassword(PasswordActual, Usuario!.Contrasena))
+        {
+            MensajeError = "La contraseña actual es incorrecta.";
+            return;
+        }
+
+        CambiandoPassword = true;
+
+        await UsuarioService.CambiarPasswordAsync(
+            Usuario.IdUsuario,
+            PasswordNueva);
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(Usuario.IdUsuario);
+
+        await EmailService.EnviarCorreoAsync(
+            Usuario.Correo,
+            "🔒 Contraseña actualizada | EcoCycle",
+            EmailTemplates.PasswordCambiada(Usuario));
+
+        PasswordActual = "";
+        PasswordNueva = "";
+        ConfirmarPassword = "";
+
+        CambiandoPassword = false;
+
+        MensajeExito = "Contraseña actualizada correctamente.";
+    }
+
+    private async Task MostrarConfirmacionEliminarAsync()
+    {
+        bool confirmar = await JS.InvokeAsync<bool>("ConfirmarEliminacion");
+
+        if (confirmar)
+        {
+            MostrarConfirmacionEliminar = true;
+        }
+    }
+
+    private async Task EliminarCuentaAsync()
+    {
+        MensajeError = "";
+        MensajeExito = "";
+
+        if (string.IsNullOrWhiteSpace(PasswordEliminar))
+        {
+            MensajeError = "Ingresa tu contraseña.";
+            return;
+        }
+
+        if (!PasswordService.VerifyPassword(PasswordEliminar, Usuario!.Contrasena))
+        {
+            MensajeError = "La contraseña es incorrecta.";
+            return;
+        }
+
+        EliminandoCuenta = true;
+
+        try
+        {
+            await EmailService.EnviarCorreoAsync(
+            Usuario.Correo,
+            "👋 Tu cuenta de EcoCycle ha sido eliminada",
+            EmailTemplates.CuentaEliminada(Usuario));
+            await UsuarioService.DeleteUsuarioAsync(Usuario.IdUsuario);
+
+            AuthSession.CerrarSesion();
+
+            Navigation.NavigateTo("/login", true);
+        }
+        catch (Exception)
+        {
+            EliminandoCuenta = false;
+            MensajeError = "No fue posible eliminar la cuenta.";
+        }
+    }
+}

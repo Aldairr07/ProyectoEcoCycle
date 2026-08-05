@@ -1,0 +1,32 @@
+@page "/logout"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Services
+@inject AuthSessionService AuthSession
+@inject NavigationManager Navigation
+
+<div class="container py-5 text-center">
+    <div class="card shadow border-0 mx-auto" style="max-width: 420px;">
+        <div class="card-body p-4">
+            <h4 class="text-success">Cerrando sesión...</h4>
+            <p class="text-muted mb-0">Redirigiendo al login.</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool _cerrado;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_cerrado)
+        {
+            _cerrado = true;
+
+            AuthSession.CerrarSesion();
+
+            Navigation.NavigateTo("/login", forceLoad: false, replace: true);
+        }
+
+        return Task.CompletedTask;
+    }
+}

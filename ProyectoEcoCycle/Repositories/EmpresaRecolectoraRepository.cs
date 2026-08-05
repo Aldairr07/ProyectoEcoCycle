@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProyectoEcoCycle.Components.Data;
 using ProyectoEcoCycle.Contracts.Repositories;
 using ProyectoEcoCycle.Shared.Domain;
@@ -8,9 +8,10 @@ namespace ProyectoEcoCycle.Repositories
     public class EmpresaRecolectoraRepository : IDisposable, IEmpresaRecolectoraRepository
     {
         private readonly EcocycleDBContext _db;
+
         public EmpresaRecolectoraRepository(IDbContextFactory<EcocycleDBContext> factory)
         {
-            this._db = factory.CreateDbContext();
+            _db = factory.CreateDbContext();
         }
 
         public async Task<EmpresaRecolectora> AddEmpresaRecolectoraAsync(EmpresaRecolectora empresaRecolectora)
@@ -22,12 +23,14 @@ namespace ProyectoEcoCycle.Repositories
 
         public async Task DeleteEmpresaRecolectoraAsync(int empresaRecolectoraId)
         {
-           var foundEmpresa = await _db.EmpresasRecolectoras.FirstOrDefaultAsync(e => e.IdEmpresa.Equals(empresaRecolectoraId));
+            var foundEmpresa = await _db.EmpresasRecolectoras
+                .FirstOrDefaultAsync(e => e.IdEmpresa == empresaRecolectoraId);
 
             if (foundEmpresa is null)
             {
                 return;
             }
+
             _db.EmpresasRecolectoras.Remove(foundEmpresa);
             await _db.SaveChangesAsync();
         }
@@ -37,28 +40,35 @@ namespace ProyectoEcoCycle.Repositories
             _db.Dispose();
         }
 
-    
         public async Task<IEnumerable<EmpresaRecolectora>> GetAllEmpresaRecolectoraAsync()
         {
-           return await _db.EmpresasRecolectoras.ToListAsync();
+            return await _db.EmpresasRecolectoras
+                .AsNoTracking()
+                .OrderBy(e => e.Nombre)
+                .ToListAsync();
         }
 
-
-        public async Task<EmpresaRecolectora> GetEmpresaRecolectoraByIdAsync(int empresaRecolectoraId)
+        public async Task<EmpresaRecolectora?> GetEmpresaRecolectoraByIdAsync(int empresaRecolectoraId)
         {
-            return await _db.EmpresasRecolectoras.FirstOrDefaultAsync(em => em.IdEmpresa.Equals(empresaRecolectoraId));
+            return await _db.EmpresasRecolectoras
+                .FirstOrDefaultAsync(em => em.IdEmpresa == empresaRecolectoraId);
         }
-
 
         public async Task<EmpresaRecolectora> UpdateEmpresaRecolectoraAsync(EmpresaRecolectora empresaRecolectora)
         {
-           var foundEmpresa = await _db.EmpresasRecolectoras.FirstOrDefaultAsync(e => e.IdEmpresa.Equals(empresaRecolectora.IdEmpresa));
+            var foundEmpresa = await _db.EmpresasRecolectoras
+                .FirstOrDefaultAsync(e => e.IdEmpresa == empresaRecolectora.IdEmpresa);
+
+            if (foundEmpresa is null)
+            {
+                return empresaRecolectora;
+            }
+
+            foundEmpresa.Nombre = empresaRecolectora.Nombre;
+            foundEmpresa.Capacidad = empresaRecolectora.Capacidad;
 
             await _db.SaveChangesAsync();
-            return null;
-        }
-
-           
+            return foundEmpresa;
         }
     }
-
+}

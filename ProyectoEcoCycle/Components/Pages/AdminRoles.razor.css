@@ -1,0 +1,65 @@
+.admin-page {
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+}
+
+.role-stat-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 1.25rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    box-shadow: 0 10px 25px rgba(15, 118, 72, .08);
+    border: 1px solid rgba(25, 135, 84, .08);
+}
+
+.role-stat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: #e8f5ee;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+}
+
+.role-table-card {
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.role-table thead th {
+    background: #f2fbf6;
+    color: #198754;
+    font-weight: 700;
+    border-bottom: 0;
+}
+
+.role-table tbody tr:hover {
+    background: #fbfdfb;
+}
+
+.role-select {
+    min-width: 160px;
+}
+
+.empty-icon {
+    font-size: 3rem;
+    margin-bottom: .75rem;
+}
+
+@media (max-width: 768px) {
+    .admin-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

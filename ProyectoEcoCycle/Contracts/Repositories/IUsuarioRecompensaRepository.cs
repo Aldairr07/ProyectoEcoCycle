@@ -1,4 +1,4 @@
-﻿using ProyectoEcoCycle.Shared.Domain;
+using ProyectoEcoCycle.Shared.Domain;
 
 namespace ProyectoEcoCycle.Contracts.Repositories
 {
@@ -6,12 +6,14 @@ namespace ProyectoEcoCycle.Contracts.Repositories
     {
         Task<IEnumerable<UsuarioRecompensa>> GetAllUsuarioRecompensaAsync();
 
-        Task<UsuarioRecompensa> GetUsuarioRecompensaByIdAsync(int usuarioRecompensaId);
+        Task<IEnumerable<UsuarioRecompensa>> GetUsuarioRecompensasByUsuarioAsync(int usuarioId);
+
+        Task<UsuarioRecompensa?> GetUsuarioRecompensaAsync(int usuarioId, int recompensaId);
+
+        Task<bool> ExisteCanjeAsync(int usuarioId, int recompensaId);
 
         Task<UsuarioRecompensa> AddUsuarioRecompensaAsync(UsuarioRecompensa usuarioRecompensa);
 
-        Task<UsuarioRecompensa> UpdateUsuarioRecompensaAsync(UsuarioRecompensa usuarioRecompensa);
-
-        Task DeleteUsuarioRecompensaAsync(int usuarioRecompensaId);
+        Task DeleteUsuarioRecompensaAsync(int usuarioId, int recompensaId);
     }
 }

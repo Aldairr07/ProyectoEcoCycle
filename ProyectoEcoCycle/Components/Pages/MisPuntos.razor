@@ -1,0 +1,78 @@
+@page "/puntos"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+
+<PageTitle>Mis puntos</PageTitle>
+
+<div class="container py-4">
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="card-body p-4 p-md-5">
+            @if (!AuthSession.EstaAutenticado)
+            {
+                <div class="alert alert-warning mb-0">
+                    Debes iniciar sesión para consultar tus puntos.
+                    <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+                </div>
+            }
+            else
+            {
+                <div class="row align-items-center g-4">
+                    <div class="col-md-5 text-center">
+                        <div class="points-circle mx-auto">
+                            <span>Puntos</span>
+                            <strong>@PuntosActuales</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Cuenta EcoCycle</span>
+                        <h1 class="fw-bold">Mis puntos acumulados</h1>
+                        <p class="text-muted">Tus puntos se agregan cuando un administrador aprueba tus donaciones de material reciclable.</p>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <NavLink class="btn btn-success" href="/donar">Donar material</NavLink>
+                            <NavLink class="btn btn-outline-success" href="/mis-donaciones">Ver donaciones</NavLink>
+                            <NavLink class="btn btn-outline-secondary" href="/recompensas">Ver recompensas</NavLink>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .points-circle {
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: #e8f5ee;
+        color: #198754;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        border: 12px solid #c9ebd8;
+    }
+    .points-circle span { font-size: 1rem; color: #6c757d; }
+    .points-circle strong { font-size: 4rem; line-height: 1; }
+</style>
+
+@code {
+    private int PuntosActuales { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthSession.UsuarioActual is null)
+        {
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var usuario = await db.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == AuthSession.UsuarioActual.IdUsuario);
+        PuntosActuales = usuario?.Puntos ?? AuthSession.UsuarioActual.Puntos;
+    }
+}

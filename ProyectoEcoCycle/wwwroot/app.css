@@ -111,3 +111,636 @@ body {
         color: #6c757d;
         margin-bottom: 20px;
     }
+/*==================================
+      LOGIN Y REGISTRO
+==================================*/
+
+.auth-page {
+    min-height: calc(100vh - 76px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 650px;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 18px 45px rgba(0,0,0,.15);
+    border: none;
+}
+.auth-icon {
+    font-size: 60px;
+    margin-bottom: 15px;
+}
+
+.auth-card .card-body {
+    padding: 40px;
+}
+
+.auth-card h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.auth-card p {
+    font-size: 1rem;
+    color: #6c757d;
+}
+
+.auth-card .form-label {
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.auth-card .form-control {
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 1rem;
+}
+
+.auth-card .btn {
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.auth-card .btn-success {
+    background: #198754;
+    border: none;
+}
+
+    .auth-card .btn-success:hover {
+        background: #157347;
+    }
+/*==========================
+        NAVBAR ECOCYCLE
+===========================*/
+
+.eco-navbar {
+    background: linear-gradient(90deg,#198754,#157347);
+    padding: 12px 25px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.15);
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+.eco-logo {
+    color: white !important;
+    font-size: 1.6rem;
+    font-weight: bold;
+    text-decoration: none;
+    margin-right: 35px;
+}
+
+    .eco-logo:hover {
+        color: #d4ffd4 !important;
+    }
+
+.navbar-nav {
+    align-items: center;
+}
+
+.nav-item {
+    position: relative;
+    margin-right: 8px;
+}
+
+.nav-link {
+    color: white !important;
+    font-weight: 500;
+}
+
+    .nav-link:hover {
+        color: #d6ffd6 !important;
+    }
+
+/*==========================
+       BOTONES MENU
+===========================*/
+
+.eco-button {
+    background: none;
+    border: none;
+    color: white;
+    font-weight: 500;
+    padding: 8px 15px;
+    border-radius: 8px;
+    transition: .25s;
+}
+
+    .eco-button:hover {
+        background: rgba(255,255,255,.15);
+    }
+
+    .eco-button:focus {
+        outline: none;
+    }
+
+/*==========================
+      MENU DESPLEGABLE
+===========================*/
+
+.eco-dropdown {
+    position: relative;
+}
+
+.eco-menu {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    background: white;
+    width: 240px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.18);
+    overflow: hidden;
+    animation: ecoFade .25s;
+}
+
+.eco-right {
+    right: 0;
+    left: auto;
+}
+
+.eco-item {
+    display: block;
+    color: #333;
+    text-decoration: none;
+    padding: 13px 18px;
+    transition: .20s;
+    font-size: 15px;
+}
+
+    .eco-item:hover {
+        background: #198754;
+        color: white;
+    }
+
+    .eco-item.active {
+        background: #198754;
+        color: white;
+    }
+
+/*==========================
+      ANIMACION
+===========================*/
+
+@keyframes ecoFade {
+
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/*==========================
+      RESPONSIVE
+===========================*/
+
+@media(max-width:991px) {
+
+    .navbar-nav {
+        flex-direction: column !important;
+        align-items: flex-start;
+    }
+
+    .eco-dropdown {
+        width: 100%;
+    }
+
+    .eco-menu {
+        position: relative;
+        width: 100%;
+        top: 0;
+        margin-top: 5px;
+        margin-bottom: 10px;
+    }
+}
+
+/*==========================
+      PERFIL
+===========================*/
+
+.perfil-sidebar {
+    background: #fff;
+    border-radius: 20px;
+    padding: 35px;
+    text-align: center;
+    box-shadow: 0 12px 35px rgba(0,0,0,.08);
+    height: 100%;
+}
+    .perfil-sidebar h3 {
+        margin-top: 18px;
+        font-size: 28px;
+    }
+    .perfil-sidebar .badge {
+        font-size: 15px;
+        padding: 10px 18px;
+    }
+    .perfil-sidebar p {
+        font-size: 15px;
+        color: #6c757d;
+    }
+    .perfil-sidebar hr {
+        margin: 25px 0;
+        opacity: .15;
+    }
+    .perfil-sidebar .btn {
+        width: 100%;
+        border-radius: 30px;
+        margin-top: 12px;
+        font-weight: 600;
+        padding: 12px;
+    }
+
+.perfil-avatar {
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 8px solid white;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25);
+    transition: .3s;
+}
+
+.perfil-puntos {
+    margin-top: 25px;
+    background: #ecfff3;
+    border-radius: 18px;
+    padding: 18px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #198754;
+    border: 1px solid #c8f0d5;
+}
+
+.perfil-card {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.08);
+}
+    .perfil-card h4 {
+        font-weight: 700;
+        margin-bottom: 25px;
+    }
+    .perfil-card label {
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .perfil-card .form-control {
+        border-radius: 12px;
+        height: 48px;
+    }
+    .perfil-card .btn {
+        border-radius: 12px;
+        padding: 10px 24px;
+    }
+    .danger-card {
+        border-left: 6px solid #dc3545;
+    }
+    .danger-card h4 {
+        color: #dc3545;
+    }
+    .perfil-card,
+    .perfil-sidebar {
+        transition: .25s;
+    }
+        .perfil-card:hover,
+        .perfil-sidebar:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 18px 40px rgba(0,0,0,.12);
+        }
+
+.eco-page {
+    background: #f5f7fa;
+    min-height: 100vh;
+}
+
+.perfil-banner {
+    height: 140px;
+    background: linear-gradient(135deg,#198754,#28a745);
+    margin: -35px;
+    margin-bottom: 0;
+    border-radius: 20px 20px 0 0;
+}
+
+.perfil-avatar-container {
+    margin-top: -70px;
+    margin-bottom: 10px;
+}
+.perfil-avatar:hover {
+    transform: scale(1.05);
+}
+
+.perfil-menu-lateral {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+    .perfil-menu-lateral button {
+        border: none;
+        background: #f5f5f5;
+        padding: 14px;
+        text-align: left;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: .25s;
+    }
+        .perfil-menu-lateral button:hover {
+            background: #dff4e7;
+        }
+        .perfil-menu-lateral button.activo {
+            background: #198754;
+            color: white;
+        }
+
+.notificacion-nueva {
+    background: #e8f8ef;
+    border-left: 5px solid #198754;
+    font-weight: 600;
+    transition: .2s;
+}
+
+    .notificacion-nueva:hover {
+        background: #d8f1e4;
+    }
+
+.eco-item {
+    cursor: pointer;
+}
+
+.notificacion-card {
+    padding: 16px;
+    border-bottom: 1px solid #ececec;
+    transition: .25s;
+    cursor: pointer;
+    background: white;
+}
+
+    .notificacion-card:hover {
+        background: #f8f9fa;
+    }
+
+.no-leida {
+    background: #f6fff8;
+}
+
+.icono-notificacion {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ecfff3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+}
+
+.punto-verde {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #198754;
+    margin-top: 6px;
+}
+
+.notificacion-card small {
+    display: block;
+    margin-top: 6px;
+}
+
+.notificacion-card button {
+    text-decoration: none;
+}
+
+/*====================================
+        SOLO PÁGINA REGISTRO
+====================================*/
+
+.register-page .register-card {
+    width: 100%;
+    max-width: 650px;
+    margin: 0 auto;
+    border-radius: 24px;
+}
+
+.register-page .card-body {
+    padding: 45px;
+}
+
+.register-page .auth-icon {
+    font-size: 60px;
+    margin-bottom: 15px;
+}
+
+.register-page h2 {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.register-page .form-control {
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.register-page .btn {
+    border-radius: 12px;
+    padding: 14px;
+}
+
+/*==========================================
+        ADMIN RECOMPENSAS
+==========================================*/
+
+.admin-header h2 {
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.admin-header p {
+    color: #6b7280;
+}
+
+.recompensa-form {
+    border: none;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+
+    .recompensa-form .card-header {
+        background: linear-gradient(90deg,#198754,#157347);
+        color: white;
+        font-size: 1.1rem;
+        font-weight: 600;
+        padding: 18px 25px;
+    }
+
+    .recompensa-form .card-body {
+        padding: 30px;
+    }
+
+    .recompensa-form .form-control {
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+.preview-imagen {
+    width: 190px;
+    height: 190px;
+    object-fit: cover;
+    border-radius: 18px;
+    border: 4px solid white;
+    box-shadow: 0 12px 30px rgba(0,0,0,.15);
+}
+
+.tabla-recompensas {
+    border: none;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+
+    .tabla-recompensas .card-header {
+        background: white;
+        font-weight: 700;
+        font-size: 1.15rem;
+    }
+
+    .tabla-recompensas table {
+        margin-bottom: 0;
+    }
+
+    .tabla-recompensas thead {
+        background: #198754;
+        color: white;
+    }
+
+        .tabla-recompensas thead th {
+            border: none;
+            padding: 18px;
+        }
+
+    .tabla-recompensas tbody td {
+        padding: 18px;
+        vertical-align: middle;
+    }
+
+.imagen-tabla {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 5px 15px rgba(0,0,0,.15);
+}
+
+.badge-puntos {
+    background: #198754;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 25px;
+    font-size: .95rem;
+}
+
+.btn-editar {
+    border-radius: 10px;
+    padding: 7px 18px;
+}
+
+.btn-eliminar {
+    border-radius: 10px;
+    padding: 7px 18px;
+}
+
+.recompensa-card {
+    border: none;
+    border-radius: 22px;
+    overflow: hidden;
+    transition: .25s;
+    box-shadow: 0 8px 25px rgba(0,0,0,.08);
+}
+
+    .recompensa-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.15);
+    }
+
+.recompensa-img {
+    height: 220px;
+    object-fit: cover;
+}
+
+.reward-card {
+    background: #fff;
+    border: none;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(0,0,0,.08);
+    transition: .25s;
+}
+
+    .reward-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.16);
+    }
+
+.reward-image {
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+
+    .reward-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: .35s;
+    }
+
+.reward-card:hover .reward-image img {
+    transform: scale(1.05);
+}
+
+.reward-body {
+    padding: 22px;
+}
+
+.reward-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #198754;
+    margin-bottom: 10px;
+}
+
+.reward-description {
+    color: #6c757d;
+    min-height: 60px;
+}
+
+.reward-points {
+    display: inline-block;
+    background: #198754;
+    color: white;
+    padding: 8px 18px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: .95rem;
+}
+
+.reward-card .btn {
+    border-radius: 12px;
+    font-weight: 600;
+}

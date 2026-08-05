@@ -1,0 +1,554 @@
+﻿@rendermode InteractiveServer
+@using ProyectoEcoCycle.Shared.Domain
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Contracts.Services
+@inject AuthSessionService AuthSession
+@inject INotificacionDataService NotificacionService
+@implements IDisposable
+
+<nav class="navbar navbar-expand-lg eco-navbar">
+
+    <div class="container-fluid">
+
+        <NavLink class="navbar-brand eco-logo" href="/home">
+            ♻ EcoCycle
+        </NavLink>
+
+        <ul class="navbar-nav me-auto d-flex flex-row">
+
+            <li class="nav-item">
+                <NavLink class="nav-link text-white" href="/home">
+                    Inicio
+                </NavLink>
+            </li>
+
+            @if (AuthSession.EstaAutenticado)
+            {
+
+                @*======================= USUARIO =======================*@
+
+                @if (AuthSession.RolActual == "Usuario")
+                {
+
+                    <li class="nav-item eco-dropdown">
+
+                        <button class="eco-button"
+                                @onclick="ToggleUsuario">
+
+                            👤 Usuario
+                            <span class="ms-1">
+                                @(mostrarUsuario ? "▲" : "▼")
+                            </span>
+
+                        </button>
+
+                        @if (mostrarUsuario)
+                        {
+
+                            <div class="eco-menu">
+
+                                <NavLink href="/perfil" class="eco-item">
+                                    Mi Perfil
+                                </NavLink>
+
+                                <NavLink href="/donar" class="eco-item">
+                                    Donar Material
+                                </NavLink>
+
+                                <NavLink href="/mis-donaciones" class="eco-item">
+                                    Mis Donaciones
+                                </NavLink>
+
+                                <NavLink href="/puntos" class="eco-item">
+                                    Mis Puntos
+                                </NavLink>
+
+                                <NavLink href="/recompensas" class="eco-item">
+                                    Recompensas
+                                </NavLink>
+
+                            </div>
+
+                        }
+
+                    </li>
+
+                }
+
+                @*======================= RECOLECTOR =======================*@
+
+                @if (AuthSession.RolActual == "Recolector")
+                {
+
+                    <li class="nav-item eco-dropdown">
+
+                        <button class="eco-button"
+                                @onclick="ToggleRecolector">
+
+                            🚛 Recolector
+                            <span class="ms-1">
+                                @(mostrarRecolector ? "▲" : "▼")
+                            </span>
+
+                        </button>
+
+                        @if (mostrarRecolector)
+                        {
+
+                            <div class="eco-menu">
+
+                                <NavLink href="/recolector/perfil"
+                                         class="eco-item">
+
+                                    Perfil
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/solicitudes"
+                                         class="eco-item">
+
+                                    Solicitudes
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/recolecciones"
+                                         class="eco-item">
+
+                                    Recolecciones
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/historial"
+                                         class="eco-item">
+
+                                    Historial
+
+                                </NavLink>
+
+                                <NavLink href="/recolector/reportes"
+                                         class="eco-item">
+
+                                    Reportes
+
+                                </NavLink>
+
+                            </div>
+
+                        }
+
+                    </li>
+
+                }
+
+                @*======================= ADMIN =======================*@
+
+                @if (AuthSession.EsAdministrador)
+                {
+
+                    <li class="nav-item eco-dropdown">
+
+                        <button class="eco-button"
+                                @onclick="ToggleAdmin">
+
+                            👑 Administración
+
+                            <span class="ms-1">
+                                @(mostrarAdmin ? "▲" : "▼")
+                            </span>
+
+                        </button>
+
+                        @if (mostrarAdmin)
+                        {
+
+                            <div class="eco-menu">
+
+                                <NavLink href="/admin/dashboard"
+                                         class="eco-item">
+                                    Dashboard
+                                </NavLink>
+
+                                <NavLink href="/admin/usuarios"
+                                         class="eco-item">
+                                    Usuarios
+                                </NavLink>
+
+                                <NavLink href="/admin/recolectores"
+                                         class="eco-item">
+                                    Recolectores
+                                </NavLink>
+
+                                <NavLink href="/admin/materiales"
+                                         class="eco-item">
+                                    Materiales
+                                </NavLink>
+
+                                <NavLink href="/admin/donaciones"
+                                         class="eco-item">
+                                    Donaciones
+                                </NavLink>
+
+                                <NavLink href="/admin/recompensas"
+                                         class="eco-item">
+                                    Recompensas
+                                </NavLink>
+
+                                <NavLink href="/admin/reportes"
+                                         class="eco-item">
+                                    Reportes
+                                </NavLink>
+
+                                <NavLink href="/admin/configuracion"
+                                         class="eco-item">
+                                    Configuración
+                                </NavLink>
+
+                            </div>
+
+                        }
+
+                    </li>
+
+                }
+
+            }
+
+        </ul>
+        @if (AuthSession.EstaAutenticado)
+        {
+            <div class="eco-dropdown me-3">
+
+                <button class="eco-button"
+                        @onclick="ToggleNotificaciones">
+
+                    🔔 Notificaciones
+
+                    @if (CantidadNoLeidas > 0)
+                    {
+                        <span class="badge bg-danger ms-1">
+                            @CantidadNoLeidas
+                        </span>
+                    }
+
+                </button>
+
+                @if (mostrarNotificaciones)
+                {
+                    <div class="eco-menu eco-right"
+                         style="width:350px; max-height:400px; overflow:auto;">
+                        <div class="d-flex justify-content-between align-items-center p-3">
+
+                            <div>
+
+                                <h6 class="fw-bold mb-0">
+                                    🔔 Notificaciones
+                                </h6>
+
+                                <small class="text-muted">
+                                    @CantidadNoLeidas nuevas
+                                </small>
+
+                            </div>
+
+                            @if (CantidadNoLeidas > 0)
+                            {
+                                <button class="btn btn-sm btn-outline-success"
+                                        @onclick="MarcarTodasLeidas">
+
+                                    Marcar todas
+
+                                </button>
+                            }
+
+                        </div>
+
+                        <hr class="m-0" />
+                        @if (!Notificaciones.Any())
+                        {
+                            <div class="p-3 text-muted">
+                                No tienes notificaciones.
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var n in Notificaciones)
+                            {
+                                <div class="notificacion-card @(n.Leida ? "" : "no-leida")">
+
+                                    <div class="d-flex">
+
+                                        <div class="icono-notificacion">
+
+                                            @IconoTipo(n.Tipo)
+
+                                        </div>
+
+                                        <div class="flex-grow-1 ms-3">
+
+                                            <div class="d-flex justify-content-between">
+
+                                                <strong>
+                                                    @n.Tipo
+                                                </strong>
+
+                                                @if (!n.Leida)
+                                                {
+                                                    <span class="punto-verde"></span>
+                                                }
+
+                                            </div>
+
+                                            <div class="mt-1">
+
+                                                @n.Mensaje
+
+                                            </div>
+
+                                            <small class="text-muted">
+
+                                                @TiempoRelativo(n.Fecha)
+
+                                            </small>
+
+                                        </div>
+
+                                        <button class="btn btn-sm btn-link text-danger"
+                                                @onclick="() => EliminarNotificacion(n.IdNotificacion)">
+
+                                            🗑
+
+                                        </button>
+
+                                    </div>
+
+                                </div>
+                            }
+                        }
+
+                    </div>
+                }
+
+            </div>
+
+            <div class="eco-dropdown">
+
+                <button class="eco-button"
+                        @onclick="TogglePerfil">
+
+                    👤 @AuthSession.UsuarioActual?.Nombre
+
+                    <span class="ms-1">
+
+                        @(mostrarPerfil ? "▲" : "▼")
+
+                    </span>
+
+                </button>
+
+                @if (mostrarPerfil)
+                {
+
+                    <div class="eco-menu eco-right">
+
+                        <NavLink href="/perfil"
+                                 class="eco-item">
+
+                            Mi Perfil
+
+                        </NavLink>
+
+                        <NavLink href="/configuracion"
+                                 class="eco-item">
+
+                            Configuración
+
+                        </NavLink>
+
+                        <NavLink href="/logout"
+                                 class="eco-item text-danger">
+
+                            Cerrar sesión
+
+                        </NavLink>
+
+                    </div>
+
+                }
+
+            </div>
+
+        }
+
+    </div>
+
+</nav>
+
+@code {
+    private List<Notificacion> Notificaciones = new();
+
+    private int CantidadNoLeidas =>
+        Notificaciones.Count(x =>
+            x.IdUsuario == AuthSession.UsuarioActual?.IdUsuario &&
+            !x.Leida);
+    
+    private bool mostrarNotificaciones = false;
+    private bool mostrarUsuario = false;
+    private bool mostrarRecolector = false;
+    private bool mostrarAdmin = false;
+    private bool mostrarPerfil = false;
+
+    private void CerrarTodos()
+    {
+        mostrarUsuario = false;
+        mostrarRecolector = false;
+        mostrarAdmin = false;
+        mostrarPerfil = false;
+        mostrarNotificaciones = false;
+    }
+
+    private void ToggleUsuario()
+    {
+        bool estado = !mostrarUsuario;
+        CerrarTodos();
+        mostrarUsuario = estado;
+    }
+
+    private void ToggleRecolector()
+    {
+        bool estado = !mostrarRecolector;
+        CerrarTodos();
+        mostrarRecolector = estado;
+    }
+
+    private void ToggleAdmin()
+    {
+        bool estado = !mostrarAdmin;
+        CerrarTodos();
+        mostrarAdmin = estado;
+    }
+
+    private void TogglePerfil()
+    {
+        bool estado = !mostrarPerfil;
+        CerrarTodos();
+        mostrarPerfil = estado;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthSession.OnChange += Actualizar;
+
+        if (AuthSession.EstaAutenticado)
+        {
+            await CargarNotificaciones();
+        }
+    }
+
+    private async void Actualizar()
+    {
+        await CargarNotificaciones();
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AuthSession.OnChange -= Actualizar;
+    }
+
+    private async Task CargarNotificaciones()
+    {
+        if (!AuthSession.EstaAutenticado)
+            return;
+
+        Notificaciones = (await NotificacionService
+            .GetAllNotificacionAsync())
+            .Where(x => x.IdUsuario == AuthSession.UsuarioActual!.IdUsuario)
+            .OrderByDescending(x => x.Fecha)
+            .ToList();
+    }
+
+    private async Task ToggleNotificaciones()
+    {
+        bool estado = !mostrarNotificaciones;
+
+        CerrarTodos();
+
+        mostrarNotificaciones = estado;
+
+        if (mostrarNotificaciones)
+        {
+            await CargarNotificaciones();
+
+            if (CantidadNoLeidas > 0)
+            {
+                await NotificacionService.MarcarComoLeidasAsync(
+                    AuthSession.UsuarioActual!.IdUsuario);
+
+                await CargarNotificaciones();
+            }
+        }
+    }
+
+    private async Task AbrirNotificacion(Notificacion notificacion)
+    {
+        if (!notificacion.Leida)
+        {
+            await NotificacionService.MarcarComoLeidaAsync(
+                notificacion.IdNotificacion);
+
+            notificacion.Leida = true;
+        }
+
+        await CargarNotificaciones();
+
+        StateHasChanged();
+    }
+    private string IconoTipo(string tipo)
+    {
+        return tipo switch
+        {
+            "Aprobada" => "✅",
+            "Rechazada" => "❌",
+            "Recompensa" => "🎁",
+            "Sistema" => "ℹ️",
+            _ => "🔔"
+        };
+    }
+
+    private string TiempoRelativo(DateTime fecha)
+    {
+        var tiempo = DateTime.Now - fecha;
+
+        if (tiempo.TotalMinutes < 1)
+            return "Hace unos segundos";
+
+        if (tiempo.TotalMinutes < 60)
+            return $"Hace {(int)tiempo.TotalMinutes} min";
+
+        if (tiempo.TotalHours < 24)
+            return $"Hace {(int)tiempo.TotalHours} horas";
+
+        if (tiempo.TotalDays < 30)
+            return $"Hace {(int)tiempo.TotalDays} días";
+
+        return fecha.ToString("dd/MM/yyyy");
+    }
+
+    private async Task MarcarTodasLeidas()
+    {
+        foreach (var n in Notificaciones.Where(x => !x.Leida))
+        {
+            await NotificacionService.MarcarComoLeidaAsync(n.IdNotificacion);
+        }
+
+        await CargarNotificaciones();
+    }
+
+    private async Task EliminarNotificacion(int id)
+    {
+        await NotificacionService.DeleteNotificacionAsync(id);
+
+        await CargarNotificaciones();
+    }
+}

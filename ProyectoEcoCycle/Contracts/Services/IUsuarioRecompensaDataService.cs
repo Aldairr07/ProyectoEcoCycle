@@ -1,18 +1,19 @@
-﻿using ProyectoEcoCycle.Shared.Domain;
+using ProyectoEcoCycle.Shared.Domain;
 
 namespace ProyectoEcoCycle.Contracts.Services
 {
     public interface IUsuarioRecompensaDataService
     {
-        Task<IEnumerable<Usuario>> GetAllUsuarioAsync();
+        Task<IEnumerable<UsuarioRecompensa>> GetAllUsuarioRecompensaAsync();
 
-        Task<Usuario> GetUsuarioByIdAsync(int usuarioId);
+        Task<IEnumerable<UsuarioRecompensa>> GetUsuarioRecompensasByUsuarioAsync(int usuarioId);
 
-        Task<Usuario> AddUsuarioAsync(Usuario usuario);
+        Task<UsuarioRecompensa?> GetUsuarioRecompensaAsync(int usuarioId, int recompensaId);
 
-        Task<Usuario> UpdateUsuarioAsync(Usuario usuario);
+        Task<bool> ExisteCanjeAsync(int usuarioId, int recompensaId);
 
-        Task DeleteUsuarioAsync(int usuarioId);
+        Task<UsuarioRecompensa> AddUsuarioRecompensaAsync(UsuarioRecompensa usuarioRecompensa);
 
+        Task DeleteUsuarioRecompensaAsync(int usuarioId, int recompensaId);
     }
 }
