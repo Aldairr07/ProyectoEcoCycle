@@ -8,6 +8,7 @@
 @inject IUsuarioRecompensaDataService UsuarioRecompensaService
 @inject IUsuarioDataService UsuarioService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Recompensas</PageTitle>
 
@@ -40,6 +41,19 @@ else
         @if (!string.IsNullOrWhiteSpace(MensajeError))
         {
             <div class="alert alert-danger border-0 shadow-sm">@MensajeError</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(CodigoRecienCanjeado))
+        {
+            <div class="alert alert-success border-0 shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <div class="fw-bold">🎉 ¡Cupón canjeado! Este es tu código:</div>
+                    <code class="fs-5">@CodigoRecienCanjeado</code>
+                </div>
+                <button class="btn btn-outline-success btn-sm" @onclick="() => CopiarCodigoAsync(CodigoRecienCanjeado)">
+                    @(CodigoCopiado ? "✔ Copiado" : "📋 Copiar código")
+                </button>
+            </div>
         }
 
         <div class="row g-3 mb-4">
@@ -247,14 +261,31 @@ else
                             <tr>
                                 <th>Recompensa</th>
                                 <th>Fecha</th>
+                                <th>Código del cupón</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var canje in HistorialCanjes)
                             {
+                                var codigo = ObtenerCodigoRecompensa(canje.IdRecompensa);
                                 <tr>
                                     <td>@ObtenerDescripcionRecompensa(canje.IdRecompensa)</td>
                                     <td>@canje.FechaCanje.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        @if (string.IsNullOrWhiteSpace(codigo))
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex align-items-center gap-2">
+                                                <code>@codigo</code>
+                                                <button class="btn btn-outline-success btn-sm" @onclick="() => CopiarCodigoAsync(codigo, canje.IdRecompensa)">
+                                                    @(CodigoCopiadoId == canje.IdRecompensa ? "✔" : "📋")
+                                                </button>
+                                            </div>
+                                        }
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -274,6 +305,9 @@ else
     private string Filtro { get; set; } = string.Empty;
     private string MensajeExito { get; set; } = string.Empty;
     private string MensajeError { get; set; } = string.Empty;
+    private string CodigoRecienCanjeado { get; set; } = string.Empty;
+    private bool CodigoCopiado { get; set; }
+    private int? CodigoCopiadoId { get; set; }
     private bool Cargando { get; set; }
     private bool GuardandoRecompensa { get; set; }
     private bool EditandoRecompensa => RecompensaForm.IdRecompensa > 0;
@@ -379,6 +413,7 @@ else
         {
             IdRecompensa = recompensa.IdRecompensa,
             Descripcion = recompensa.Descripcion,
+            CodigoCupon = recompensa.CodigoCupon,
             PuntosNecesarios = recompensa.PuntosNecesarios
         };
     }
@@ -414,6 +449,8 @@ else
     private async Task CanjearAsync(int idRecompensa)
     {
         LimpiarMensajes();
+        CodigoRecienCanjeado = string.Empty;
+        CodigoCopiado = false;
 
         if (AuthSession.UsuarioActual is null)
         {
@@ -431,7 +468,35 @@ else
 
         AuthSession.ActualizarUsuarioActual(resultado.Usuario);
         MensajeExito = resultado.Message;
+        CodigoRecienCanjeado = ObtenerCodigoRecompensa(idRecompensa);
         await CargarDatosAsync();
+    }
+
+    private string ObtenerCodigoRecompensa(int idRecompensa)
+    {
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.CodigoCupon ?? string.Empty;
+    }
+
+    private async Task CopiarCodigoAsync(string codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", codigo);
+        CodigoCopiado = true;
+    }
+
+    private async Task CopiarCodigoAsync(string codigo, int idRecompensa)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", codigo);
+        CodigoCopiadoId = idRecompensa;
     }
 
     private async Task GuardarPuntosUsuarioAsync(UsuarioPuntosViewModel item)
@@ -469,6 +534,8 @@ else
     {
         MensajeExito = string.Empty;
         MensajeError = string.Empty;
+        CodigoRecienCanjeado = string.Empty;
+        CodigoCopiado = false;
     }
 
     private class UsuarioPuntosViewModel

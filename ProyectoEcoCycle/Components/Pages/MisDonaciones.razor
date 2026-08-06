@@ -60,6 +60,7 @@
                                     <th>Peso</th>
                                     <th>Puntos</th>
                                     <th>Estado</th>
+                                    <th>Punto de recolección</th>
                                     <th>Observaciones</th>
                                     <th>Revisión</th>
                                 </tr>
@@ -73,6 +74,17 @@
                                         <td>@donacion.Peso.ToString("0.##") kg</td>
                                         <td><strong class="text-success">@donacion.PuntosCalculados</strong></td>
                                         <td><span class="badge rounded-pill @ClaseEstado(donacion.Estado)">@donacion.Estado</span></td>
+                                        <td>
+                                            @if (string.IsNullOrWhiteSpace(donacion.DireccionPunto))
+                                            {
+                                                <span class="text-muted">Sin asignar</span>
+                                            }
+                                            else
+                                            {
+                                                <div class="fw-semibold">@donacion.DireccionPunto</div>
+                                                <small class="text-muted">@donacion.MunicipioPunto, @donacion.EstadoPunto</small>
+                                            }
+                                        </td>
                                         <td>@(string.IsNullOrWhiteSpace(donacion.Observaciones) ? "—" : donacion.Observaciones)</td>
                                         <td>
                                             @if (donacion.FechaRevision is null)
@@ -106,8 +118,16 @@
         padding: 1.25rem;
         box-shadow: 0 8px 25px rgba(0,0,0,.05);
     }
-    .stat-card span { display:block; color:#6c757d; }
-    .stat-card strong { font-size:2rem; color:#198754; }
+
+        .stat-card span {
+            display: block;
+            color: #6c757d;
+        }
+
+        .stat-card strong {
+            font-size: 2rem;
+            color: #198754;
+        }
 </style>
 
 @code {
@@ -135,6 +155,8 @@
         Donaciones = await (
             from entrega in db.Entregas.AsNoTracking()
             join material in db.MaterialesReciclables.AsNoTracking() on entrega.IdMaterial equals material.IdMaterial
+            join punto in db.PuntosRecoleccion.AsNoTracking() on entrega.IdPunto equals punto.IdPunto into puntosJoin
+            from punto in puntosJoin.DefaultIfEmpty()
             where entrega.IdUsuario == AuthSession.UsuarioActual.IdUsuario
             orderby entrega.Fecha descending
             select new DonacionDetalle
@@ -147,7 +169,10 @@
                 PuntosCalculados = entrega.PuntosCalculados,
                 Observaciones = entrega.Observaciones,
                 FechaRevision = entrega.FechaRevision,
-                ComentarioRevision = entrega.ComentarioRevision
+                ComentarioRevision = entrega.ComentarioRevision,
+                DireccionPunto = punto != null ? punto.Direccion : string.Empty,
+                MunicipioPunto = punto != null ? punto.Municipio : string.Empty,
+                EstadoPunto = punto != null ? punto.Estado : string.Empty
             }).ToListAsync();
 
         Cargando = false;
@@ -171,5 +196,8 @@
         public string Observaciones { get; set; } = string.Empty;
         public DateTime? FechaRevision { get; set; }
         public string ComentarioRevision { get; set; } = string.Empty;
+        public string DireccionPunto { get; set; } = string.Empty;
+        public string MunicipioPunto { get; set; } = string.Empty;
+        public string EstadoPunto { get; set; } = string.Empty;
     }
 }

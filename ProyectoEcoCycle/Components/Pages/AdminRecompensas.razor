@@ -85,6 +85,15 @@
                                        @bind-Value="Modelo.Descripcion" />
 
                     </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                Código del cupón
+                            </label>
+
+                            <InputText class="form-control"
+                                       placeholder="Ej. XWER-EFRE-EFDE"
+                                       @bind-Value="Modelo.CodigoCupon" />
+                        </div>
                 <div class="col-md-4">
 
                     <label class="form-label fw-semibold">
@@ -197,6 +206,9 @@
                     <th>
                         Descripción
                     </th>
+                    <th>
+                        Código
+                    </th>
 
                     <th style="width:150px;" class="text-center">
                         Puntos
@@ -250,6 +262,13 @@
 
                                 <div class="descripcion-tabla">
                                     @recompensa.Descripcion
+                                </div>
+
+                            </td>
+                            <td>
+
+                                <div class="codigo-tabla">
+                                    @recompensa.CodigoCupon
                                 </div>
 
                             </td>
@@ -392,6 +411,8 @@
         Modelo = new Recompensa
         {
             IdRecompensa = recompensa.IdRecompensa,
+            Nombre = recompensa.Nombre,
+            CodigoCupon = recompensa.CodigoCupon,
             Descripcion = recompensa.Descripcion,
             PuntosNecesarios = recompensa.PuntosNecesarios,
             Imagen = recompensa.Imagen

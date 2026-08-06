@@ -222,6 +222,10 @@ namespace ProyectoEcoCycle.Components.Data
                       .HasMaxLength(255)
                       .IsRequired();
 
+                entity.Property(e => e.CodigoCupon)
+                      .HasMaxLength(50)
+                      .IsRequired(false);
+
                 entity.Property(e => e.PuntosNecesarios)
                       .IsRequired();
 
