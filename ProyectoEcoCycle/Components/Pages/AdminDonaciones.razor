@@ -13,15 +13,18 @@
 <PageTitle>Administrar donaciones</PageTitle>
 
 <div class="container-fluid py-4 admin-donations">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div class="eco-hero mb-4">
         <div>
-            <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Panel administrativo</span>
+            <span class="badge bg-light text-success mb-2">Panel administrativo</span>
             <h1 class="fw-bold mb-1">Administrar donaciones</h1>
-            <p class="text-muted mb-0">Confirma, rechaza o corrige el peso de las entregas registradas por los usuarios.</p>
+            <p class="mb-0">Confirma, rechaza o corrige el peso de las entregas registradas por los usuarios.</p>
         </div>
-        <button class="btn btn-outline-success" @onclick="CargarDonacionesAsync" disabled="@(Cargando || !AuthSession.EsAdministrador)">
-            @(Cargando ? "Actualizando..." : "Actualizar")
-        </button>
+        <div class="d-flex flex-column align-items-end gap-2">
+            <div class="eco-hero-icon">📦</div>
+            <button class="btn btn-light btn-sm rounded-pill fw-semibold px-3" @onclick="CargarDonacionesAsync" disabled="@(Cargando || !AuthSession.EsAdministrador)">
+                @(Cargando ? "⏳ Actualizando..." : "🔄 Actualizar")
+            </button>
+        </div>
     </div>
 
     @if (!AuthSession.EstaAutenticado)
@@ -40,39 +43,81 @@
     else
     {
         <div class="row g-3 mb-4">
-            <div class="col-md-3"><div class="stat-card"><span>Pendientes</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Pendiente)</strong></div></div>
-            <div class="col-md-3"><div class="stat-card"><span>Aprobadas</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Aprobada)</strong></div></div>
-            <div class="col-md-3"><div class="stat-card"><span>Rechazadas</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Rechazada)</strong></div></div>
-            <div class="col-md-3"><div class="stat-card"><span>Puntos acreditados</span><strong>@Donaciones.Where(d => d.Estado == EntregaEstados.Aprobada).Sum(d => d.PuntosCalculados)</strong></div></div>
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(Mensaje))
-        {
-            <div class="alert @(EsExito ? "alert-success" : "alert-danger") shadow-sm border-0">@Mensaje</div>
-        }
-
-        <div class="card shadow-sm border-0 rounded-4 mb-3">
-            <div class="card-body">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Buscar</label>
-                        <input class="form-control" placeholder="Nombre, correo o material..." @bind="Busqueda" @bind:event="oninput" />
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-warning">
+                    <span class="kpi-icon">⏳</span>
+                    <div>
+                        <p>Pendientes</p>
+                        <h3 class="fw-bold">@Donaciones.Count(d => d.Estado == EntregaEstados.Pendiente)</h3>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Estado</label>
-                        <select class="form-select" @bind="FiltroEstado">
-                            <option value="Todos">Todos</option>
-                            <option value="@EntregaEstados.Pendiente">Pendientes</option>
-                            <option value="@EntregaEstados.Aprobada">Aprobadas</option>
-                            <option value="@EntregaEstados.Rechazada">Rechazadas</option>
-                        </select>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-success">
+                    <span class="kpi-icon">✅</span>
+                    <div>
+                        <p>Aprobadas</p>
+                        <h3 class="fw-bold">@Donaciones.Count(d => d.Estado == EntregaEstados.Aprobada)</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-danger">
+                    <span class="kpi-icon">❌</span>
+                    <div>
+                        <p>Rechazadas</p>
+                        <h3 class="fw-bold">@Donaciones.Count(d => d.Estado == EntregaEstados.Rechazada)</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-primary">
+                    <span class="kpi-icon">♻️</span>
+                    <div>
+                        <p>Puntos acreditados</p>
+                        <h3 class="fw-bold">@Donaciones.Where(d => d.Estado == EntregaEstados.Aprobada).Sum(d => d.PuntosCalculados)</h3>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Mensaje))
+        {
+            <div class="alert @(EsExito ? "alert-success" : "alert-danger") shadow-sm border-0 rounded-4">@Mensaje</div>
+        }
+
+        <div class="eco-card mb-3">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Buscar</label>
+                    <div class="input-group admin-search-group">
+                        <span class="input-group-text">🔍</span>
+                        <input class="form-control" placeholder="Nombre, correo o material..." @bind="Busqueda" @bind:event="oninput" />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Estado</label>
+                    <select class="form-select" @bind="FiltroEstado">
+                        <option value="Todos">Todos</option>
+                        <option value="@EntregaEstados.Pendiente">Pendientes</option>
+                        <option value="@EntregaEstados.Aprobada">Aprobadas</option>
+                        <option value="@EntregaEstados.Rechazada">Rechazadas</option>
+                    </select>
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <span class="text-muted">
+                        <strong class="text-success">@DonacionesFiltradas.Count()</strong> resultado(s)
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-table-card">
+            <div class="card-header-eco">
+                <h5 class="mb-0">📦 Donaciones registradas</h5>
+                <span class="badge bg-white text-success">@Donaciones.Count total</span>
+            </div>
+            <div class="p-0">
                 @if (Cargando)
                 {
                     <div class="text-center py-5"><div class="spinner-border text-success"></div><p class="text-muted mt-3">Cargando donaciones...</p></div>
@@ -80,7 +125,7 @@
                 else if (!DonacionesFiltradas.Any())
                 {
                     <div class="text-center py-5">
-                        <div class="fs-1">📦</div>
+                        <div class="empty-icon">📦</div>
                         <h5>No hay donaciones para mostrar</h5>
                         <p class="text-muted mb-0">Cuando un usuario registre una donación aparecerá aquí.</p>
                     </div>
@@ -88,8 +133,8 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead class="table-success">
+                        <table class="table table-hover align-middle mb-0 admin-table">
+                            <thead>
                                 <tr>
                                     <th>Fecha</th>
                                     <th>Usuario</th>
@@ -172,14 +217,14 @@
                                         <td class="text-end" style="min-width:220px;">
                                             @if (donacion.Estado == EntregaEstados.Pendiente)
                                             {
-                                                <button class="btn btn-outline-primary btn-sm me-2 mb-1" disabled="@donacion.Procesando" @onclick="() => GuardarAjustePesoAsync(donacion)">
-                                                    Guardar peso
+                                                <button class="btn-admin-action btn-admin-pass mb-1" disabled="@donacion.Procesando" @onclick="() => GuardarAjustePesoAsync(donacion)">
+                                                    💾 Guardar peso
                                                 </button>
-                                                <button class="btn btn-success btn-sm me-2 mb-1" disabled="@donacion.Procesando" @onclick="() => AprobarAsync(donacion)">
-                                                    Aprobar
+                                                <button class="btn-admin-action btn-admin-approve mb-1" disabled="@donacion.Procesando" @onclick="() => AprobarAsync(donacion)">
+                                                    ✅ Aprobar
                                                 </button>
-                                                <button class="btn btn-outline-danger btn-sm mb-1" disabled="@donacion.Procesando" @onclick="() => RechazarAsync(donacion)">
-                                                    Rechazar
+                                                <button class="btn-admin-action btn-admin-delete mb-1" disabled="@donacion.Procesando" @onclick="() => RechazarAsync(donacion)">
+                                                    ❌ Rechazar
                                                 </button>
                                             }
                                             else
@@ -201,23 +246,6 @@
 </div>
 
 <style>
-    .stat-card {
-        background: white;
-        border-radius: 18px;
-        padding: 1.25rem;
-        box-shadow: 0 8px 25px rgba(0,0,0,.05);
-    }
-
-        .stat-card span {
-            display: block;
-            color: #6c757d;
-        }
-
-        .stat-card strong {
-            font-size: 1.8rem;
-            color: #198754;
-        }
-
     .admin-donations input[type=number] {
         min-width: 85px;
     }
