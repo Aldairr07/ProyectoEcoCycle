@@ -13,7 +13,7 @@ a, .btn-link {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
 .content {
@@ -49,6 +49,7 @@ h1:focus {
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
 }
+
 body {
     background: #f4f7f6;
     font-family: 'Segoe UI', sans-serif;
@@ -131,6 +132,7 @@ body {
     box-shadow: 0 18px 45px rgba(0,0,0,.15);
     border: none;
 }
+
 .auth-icon {
     font-size: 60px;
     margin-bottom: 15px;
@@ -339,22 +341,27 @@ body {
     box-shadow: 0 12px 35px rgba(0,0,0,.08);
     height: 100%;
 }
+
     .perfil-sidebar h3 {
         margin-top: 18px;
         font-size: 28px;
     }
+
     .perfil-sidebar .badge {
         font-size: 15px;
         padding: 10px 18px;
     }
+
     .perfil-sidebar p {
         font-size: 15px;
         color: #6c757d;
     }
+
     .perfil-sidebar hr {
         margin: 25px 0;
         opacity: .15;
     }
+
     .perfil-sidebar .btn {
         width: 100%;
         border-radius: 30px;
@@ -390,37 +397,45 @@ body {
     padding: 30px;
     box-shadow: 0 12px 30px rgba(0,0,0,.08);
 }
+
     .perfil-card h4 {
         font-weight: 700;
         margin-bottom: 25px;
     }
+
     .perfil-card label {
         font-weight: 600;
         margin-bottom: 6px;
     }
+
     .perfil-card .form-control {
         border-radius: 12px;
         height: 48px;
     }
+
     .perfil-card .btn {
         border-radius: 12px;
         padding: 10px 24px;
     }
-    .danger-card {
-        border-left: 6px solid #dc3545;
-    }
+
+.danger-card {
+    border-left: 6px solid #dc3545;
+}
+
     .danger-card h4 {
         color: #dc3545;
     }
-    .perfil-card,
-    .perfil-sidebar {
-        transition: .25s;
+
+.perfil-card,
+.perfil-sidebar {
+    transition: .25s;
+}
+
+    .perfil-card:hover,
+    .perfil-sidebar:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.12);
     }
-        .perfil-card:hover,
-        .perfil-sidebar:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 18px 40px rgba(0,0,0,.12);
-        }
 
 .eco-page {
     background: #f5f7fa;
@@ -439,6 +454,7 @@ body {
     margin-top: -70px;
     margin-bottom: 10px;
 }
+
 .perfil-avatar:hover {
     transform: scale(1.05);
 }
@@ -449,6 +465,7 @@ body {
     gap: 12px;
     margin-top: 20px;
 }
+
     .perfil-menu-lateral button {
         border: none;
         background: #f5f5f5;
@@ -458,9 +475,11 @@ body {
         font-weight: 600;
         transition: .25s;
     }
+
         .perfil-menu-lateral button:hover {
             background: #dff4e7;
         }
+
         .perfil-menu-lateral button.activo {
             background: #198754;
             color: white;
@@ -744,3 +763,217 @@ body {
     border-radius: 12px;
     font-weight: 600;
 }
+/*==========================================================
+    MEJORAS DE INTERFAZ — PÁGINAS DE USUARIO
+    (Donar, Mis donaciones, Mis puntos, Recompensas,
+     Puntos de recolección, Perfil)
+==========================================================*/
+
+/* ---------- Hero genérico con degradado (recolección / recompensas) ---------- */
+.eco-hero,
+.rewards-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, #14532d, #198754 55%, #20c997);
+    color: white;
+    border-radius: 24px;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 10px 30px rgba(25,135,84,.22);
+}
+
+.rewards-hero {
+    background: linear-gradient(135deg, #92400e, #d97706 55%, #f59e0b);
+    box-shadow: 0 10px 30px rgba(217,119,6,.22);
+}
+
+    .eco-hero p,
+    .rewards-hero p {
+        opacity: .92;
+        max-width: 560px;
+    }
+
+.eco-hero-icon,
+.rewards-hero-icon {
+    font-size: 3rem;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.2));
+}
+
+@media (max-width: 768px) {
+    .eco-hero, .rewards-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* ---------- Hero blanco (Donar material) ---------- */
+.donate-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    background: white;
+    border-radius: 24px;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,.06);
+    border-left: 6px solid #198754;
+}
+
+    .donate-hero h1 {
+        color: #14532d;
+    }
+
+.points-preview {
+    background: linear-gradient(135deg, #198754, #20c997);
+    color: white;
+    border-radius: 18px;
+    padding: 1rem 1.85rem;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(25,135,84,.28);
+}
+
+    .points-preview span {
+        display: block;
+        font-size: .8rem;
+        opacity: .88;
+    }
+
+    .points-preview strong {
+        font-size: 2.1rem;
+        font-weight: 800;
+    }
+
+@media (max-width: 768px) {
+    .donate-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* ---------- Tarjeta blanca genérica ---------- */
+.eco-card,
+.reward-admin-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.75rem;
+    box-shadow: 0 8px 25px rgba(0,0,0,.06);
+}
+
+/* ---------- Tarjetas KPI pequeñas (puntos / resumen) ---------- */
+.summary-card,
+.points-card {
+    background: white;
+    border-radius: 18px;
+    padding: 1.25rem 1.5rem;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 8px 25px rgba(0,0,0,.06);
+    border-left: 4px solid #198754;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+    .summary-card:hover,
+    .points-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 30px rgba(25,135,84,.15);
+    }
+
+    .summary-card span:first-child,
+    .points-card span:first-child {
+        font-size: 2rem;
+        line-height: 1;
+    }
+
+/* ---------- Estado vacío compartido ---------- */
+.empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    background: white;
+    border-radius: 22px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.05);
+}
+
+.empty-icon {
+    font-size: 3rem;
+    margin-bottom: .85rem;
+}
+
+/* ---------- Tarjetas de puntos de recolección ---------- */
+.point-card {
+    padding: 0;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+    .point-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 16px 34px rgba(25,135,84,.18);
+    }
+
+.map-preview {
+    height: 90px;
+    background: linear-gradient(135deg, #198754, #20c997);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.1rem;
+}
+
+/* ---------- Tabla de asignación de puntos (admin recompensas) ---------- */
+.admin-points-table table thead {
+    background: #f8f9fa;
+}
+
+.admin-points-table table td,
+.admin-points-table table th {
+    vertical-align: middle;
+}
+
+/* ---------- Historial de canjes ---------- */
+.history-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.75rem;
+    box-shadow: 0 8px 25px rgba(0,0,0,.06);
+}
+
+    .history-card table thead {
+        background: #fff7ed;
+    }
+
+/* ---------- Mejora general de tablas dentro de tarjetas eco ---------- */
+.eco-card table thead,
+.reward-admin-card table thead {
+    background: #f8f9fa;
+}
+
+/* ---------- Perfil: puntos con acento animado ---------- */
+.perfil-puntos {
+    transition: transform .2s ease;
+}
+
+    .perfil-puntos:hover {
+        transform: translateY(-3px);
+    }
+
+.perfil-avatar-container {
+    position: relative;
+}
+
+/* ---------- Animación de aparición al hacer scroll (global) ---------- */
+.eh-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .6s ease, transform .6s ease;
+}
+
+    .eh-reveal.eh-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }

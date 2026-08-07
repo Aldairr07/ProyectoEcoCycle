@@ -23,7 +23,7 @@
 else
 {
     <div class="eco-page container-fluid py-4">
-        <div class="eco-hero points-hero mb-4">
+        <div class="eco-hero points-hero mb-4 eh-reveal">
             <div>
                 <span class="badge bg-light text-success mb-2">@(AuthSession.EsAdministrador ? "Administración" : "Usuario")</span>
                 <h1 class="fw-bold mb-2">Puntos de recolección</h1>
@@ -44,21 +44,12 @@ else
             <div class="alert alert-danger border-0 shadow-sm">@MensajeError</div>
         }
 
-        <div class="row g-3 mb-4">
+        <div class="row g-3 mb-4 eh-reveal">
             <div class="col-md-8">
-                <div class="input-group shadow-sm">
+                <div class="input-group shadow-sm h-100">
                     <span class="input-group-text bg-white">🔎</span>
                     <input class="form-control" placeholder="Buscar por dirección, coordenadas o empresa"
                            @bind="Filtro" @bind:event="oninput" />
-                </div>
-            </div>
-            <div class="eco-card mb-4">
-                <h4 class="fw-bold mb-3">Mapa de puntos de recolección</h4>
-
-                <div id="mapa"
-                     style="height:500px;
-                    width:100%;
-                    border-radius:12px;">
                 </div>
             </div>
             <div class="col-md-4">
@@ -69,6 +60,16 @@ else
                         <h3 class="fw-bold mb-0">@PuntosFiltrados.Count()</h3>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="eco-card mb-4 eh-reveal">
+            <h4 class="fw-bold mb-3">Mapa de puntos de recolección</h4>
+
+            <div id="mapa"
+                 style="height:500px;
+                width:100%;
+                border-radius:12px;">
             </div>
         </div>
 
@@ -175,46 +176,46 @@ else
         }
         else
         {
-            <div class="row g-4">
+            <div class="row g-4 eh-reveal">
                 @foreach (var punto in PuntosFiltrados)
                 {
-                    <div class="col-lg-4 col-md-6">
-                        <div class="eco-card point-card h-100">
-                            <div class="map-preview">🗺️</div>
-                            <div class="p-4">
-                                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                                    <h4 class="fw-bold mb-0">@ObtenerEmpresa(punto.IdEmpresa)</h4>
-                                    <span class="badge bg-success-subtle text-success">Activo</span>
-                                </div>
-                                <p class="text-muted mb-2">@punto.Direccion</p>
-                                <p class="mb-2">
-                                    <strong>Estado:</strong> @punto.Estado
-                                </p>
-                                <p class="mb-2">
-                                    <strong>Municipio:</strong> @punto.Municipio
-                                </p>
-
-                                <p>
-                                    <strong>Latitud:</strong> @punto.Latitud
-                                </p>
-
-                                <p>
-                                    <strong>Longitud:</strong> @punto.Longitud
-                                </p>
-                                @if (AuthSession.EsAdministrador)
-                                {
-                                    <div class="d-flex gap-2">
-                                        <button class="btn btn-outline-success flex-fill" @onclick="() => EditarPunto(punto)">Editar</button>
-                                        <button class="btn btn-outline-danger flex-fill" @onclick="() => EliminarPuntoAsync(punto.IdPunto)">Eliminar</button>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
-                                }
+                <div class="col-lg-4 col-md-6">
+                    <div class="eco-card point-card h-100">
+                        <div class="map-preview">🗺️</div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                <h4 class="fw-bold mb-0">@ObtenerEmpresa(punto.IdEmpresa)</h4>
+                                <span class="badge bg-success-subtle text-success">Activo</span>
                             </div>
+                            <p class="text-muted mb-2">@punto.Direccion</p>
+                            <p class="mb-2">
+                                <strong>Estado:</strong> @punto.Estado
+                            </p>
+                            <p class="mb-2">
+                                <strong>Municipio:</strong> @punto.Municipio
+                            </p>
+
+                            <p>
+                                <strong>Latitud:</strong> @punto.Latitud
+                            </p>
+
+                            <p>
+                                <strong>Longitud:</strong> @punto.Longitud
+                            </p>
+                            @if (AuthSession.EsAdministrador)
+                            {
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-outline-success flex-fill" @onclick="() => EditarPunto(punto)">Editar</button>
+                                    <button class="btn btn-outline-danger flex-fill" @onclick="() => EliminarPuntoAsync(punto.IdPunto)">Eliminar</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
+                            }
                         </div>
                     </div>
+                </div>
                 }
             </div>
         }
@@ -284,6 +285,7 @@ else
             mapaInicializado = true;
 
             await ActualizarMapaAsync();
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
         }
     }
 
