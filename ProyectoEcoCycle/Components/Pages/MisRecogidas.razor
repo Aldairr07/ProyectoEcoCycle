@@ -1,0 +1,290 @@
+@page "/mis-recogidas"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+@inject IJSRuntime JS
+
+<PageTitle>Mis recogidas</PageTitle>
+
+<div class="container py-4">
+    <div class="eco-hero mb-4 eh-reveal">
+        <div>
+            <span class="badge bg-light text-success mb-2">Historial personal</span>
+            <h1 class="fw-bold mb-1">Mis recogidas a domicilio</h1>
+            <p class="mb-0">Consulta el estado de tus solicitudes de recogida.</p>
+        </div>
+        <NavLink class="btn eh-btn-light-local" href="/recogida-domicilio">🚚 Nueva solicitud</NavLink>
+    </div>
+
+    @if (!AuthSession.EstaAutenticado)
+    {
+        <div class="alert alert-warning shadow-sm border-0">
+            Debes iniciar sesión para ver tus recogidas.
+            <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(Mensaje))
+        {
+            <div class="alert @(EsExito ? "alert-success" : "alert-danger") shadow-sm border-0">@Mensaje</div>
+        }
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 eh-reveal"><div class="stat-card"><span>⏳ Pendientes</span><strong>@Solicitudes.Count(s => s.Estado == SolicitudRecogidaEstados.Pendiente)</strong></div></div>
+            <div class="col-md-3 eh-reveal"><div class="stat-card"><span>📅 Agendadas</span><strong>@Solicitudes.Count(s => s.Estado == SolicitudRecogidaEstados.Agendada)</strong></div></div>
+            <div class="col-md-3 eh-reveal"><div class="stat-card"><span>✅ Completadas</span><strong>@Solicitudes.Count(s => s.Estado == SolicitudRecogidaEstados.Completada)</strong></div></div>
+            <div class="col-md-3 eh-reveal"><div class="stat-card"><span>❌ Canceladas</span><strong>@Solicitudes.Count(s => s.Estado == SolicitudRecogidaEstados.Cancelada)</strong></div></div>
+        </div>
+
+        <div class="card shadow-sm border-0 rounded-4 eh-reveal">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h5 class="fw-bold mb-0">Historial de solicitudes</h5>
+                    <select class="form-select form-select-sm w-auto" @bind="FiltroEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="@SolicitudRecogidaEstados.Pendiente">⏳ Pendientes</option>
+                        <option value="@SolicitudRecogidaEstados.Agendada">📅 Agendadas</option>
+                        <option value="@SolicitudRecogidaEstados.Completada">✅ Completadas</option>
+                        <option value="@SolicitudRecogidaEstados.Cancelada">❌ Canceladas</option>
+                    </select>
+                </div>
+
+                @if (Cargando)
+                {
+                    <div class="text-center py-5"><div class="spinner-border text-success"></div><p class="text-muted mt-3">Cargando solicitudes...</p></div>
+                }
+                else if (!Solicitudes.Any())
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon">🚚</div>
+                        <h5>Aún no tienes solicitudes</h5>
+                        <p class="text-muted">Pide que pasen a recoger tu material reciclable.</p>
+                        <NavLink class="btn btn-success" href="/recogida-domicilio">Solicitar recogida</NavLink>
+                    </div>
+                }
+                else if (!SolicitudesFiltradas.Any())
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <h5>Sin resultados</h5>
+                        <p class="text-muted">No hay solicitudes con el estado seleccionado.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-success">
+                                <tr>
+                                    <th>Solicitada</th>
+                                    <th>Dirección</th>
+                                    <th>Material</th>
+                                    <th>Estado</th>
+                                    <th>Agendada</th>
+                                    <th>Comentario del centro</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var solicitud in SolicitudesFiltradas)
+                                {
+                                    <tr>
+                                        <td>@solicitud.FechaHoraSolicitada.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@solicitud.Direccion</td>
+                                        <td>@solicitud.TipoMaterial</td>
+                                        <td><span class="badge rounded-pill @ClaseEstado(solicitud.Estado)">@IconoEstado(solicitud.Estado) @solicitud.Estado</span></td>
+                                        <td>
+                                            @if (solicitud.FechaHoraAgendada is null)
+                                            {
+                                                <span class="text-muted">—</span>
+                                            }
+                                            else
+                                            {
+                                                @solicitud.FechaHoraAgendada.Value.ToString("dd/MM/yyyy HH:mm")
+                                            }
+                                        </td>
+                                        <td>@(string.IsNullOrWhiteSpace(solicitud.ComentarioRecolector) ? "—" : solicitud.ComentarioRecolector)</td>
+                                        <td class="text-end">
+                                            @if (solicitud.Estado == SolicitudRecogidaEstados.Pendiente || solicitud.Estado == SolicitudRecogidaEstados.Agendada)
+                                            {
+                                                <button class="btn btn-outline-danger btn-sm" disabled="@solicitud.Procesando" @onclick="() => CancelarAsync(solicitud)">
+                                                    Cancelar
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .stat-card {
+        background: white;
+        border-radius: 18px;
+        padding: 1.25rem;
+        box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(25,135,84,.15);
+        }
+
+        .stat-card span {
+            display: block;
+            color: #6c757d;
+        }
+
+        .stat-card strong {
+            font-size: 2rem;
+            color: #198754;
+        }
+
+    .eh-btn-light-local {
+        background: white;
+        color: #198754 !important;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: .6rem 1.4rem;
+        border: none;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+        .eh-btn-light-local:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(0,0,0,.18);
+        }
+
+    table tbody tr:hover {
+        background: #f6fff9;
+    }
+</style>
+
+@code {
+    private List<SolicitudDetalle> Solicitudes { get; set; } = new();
+    private bool Cargando { get; set; }
+    private string FiltroEstado { get; set; } = string.Empty;
+    private string Mensaje { get; set; } = string.Empty;
+    private bool EsExito { get; set; }
+
+    private IEnumerable<SolicitudDetalle> SolicitudesFiltradas =>
+        string.IsNullOrWhiteSpace(FiltroEstado)
+            ? Solicitudes
+            : Solicitudes.Where(s => s.Estado == FiltroEstado);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthSession.EstaAutenticado)
+        {
+            await CargarSolicitudesAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
+        }
+    }
+
+    private async Task CargarSolicitudesAsync()
+    {
+        if (AuthSession.UsuarioActual is null)
+        {
+            return;
+        }
+
+        Cargando = true;
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        Solicitudes = await db.SolicitudesRecogida
+            .AsNoTracking()
+            .Where(s => s.IdUsuario == AuthSession.UsuarioActual.IdUsuario)
+            .OrderByDescending(s => s.FechaCreacion)
+            .Select(s => new SolicitudDetalle
+            {
+                IdSolicitud = s.IdSolicitud,
+                FechaHoraSolicitada = s.FechaHoraSolicitada,
+                Direccion = s.Direccion,
+                TipoMaterial = s.TipoMaterial,
+                Estado = s.Estado,
+                FechaHoraAgendada = s.FechaHoraAgendada,
+                ComentarioRecolector = s.ComentarioRecolector
+            }).ToListAsync();
+
+        Cargando = false;
+    }
+
+    private async Task CancelarAsync(SolicitudDetalle solicitud)
+    {
+        Mensaje = string.Empty;
+        EsExito = false;
+        solicitud.Procesando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var entidad = await db.SolicitudesRecogida.FirstOrDefaultAsync(s => s.IdSolicitud == solicitud.IdSolicitud);
+
+        if (entidad is null)
+        {
+            solicitud.Procesando = false;
+            Mensaje = "No se encontró la solicitud.";
+            return;
+        }
+
+        if (entidad.Estado == SolicitudRecogidaEstados.Completada || entidad.Estado == SolicitudRecogidaEstados.Cancelada)
+        {
+            solicitud.Procesando = false;
+            Mensaje = "Esta solicitud ya no se puede cancelar.";
+            await CargarSolicitudesAsync();
+            return;
+        }
+
+        entidad.Estado = SolicitudRecogidaEstados.Cancelada;
+        await db.SaveChangesAsync();
+
+        EsExito = true;
+        Mensaje = "Solicitud cancelada.";
+        await CargarSolicitudesAsync();
+    }
+
+    private static string ClaseEstado(string estado) => estado switch
+    {
+        SolicitudRecogidaEstados.Agendada => "bg-info text-dark",
+        SolicitudRecogidaEstados.Completada => "bg-success",
+        SolicitudRecogidaEstados.Cancelada => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    private static string IconoEstado(string estado) => estado switch
+    {
+        SolicitudRecogidaEstados.Agendada => "📅",
+        SolicitudRecogidaEstados.Completada => "✅",
+        SolicitudRecogidaEstados.Cancelada => "❌",
+        _ => "⏳"
+    };
+
+    private class SolicitudDetalle
+    {
+        public int IdSolicitud { get; set; }
+        public DateTime FechaHoraSolicitada { get; set; }
+        public string Direccion { get; set; } = string.Empty;
+        public string TipoMaterial { get; set; } = string.Empty;
+        public string Estado { get; set; } = string.Empty;
+        public DateTime? FechaHoraAgendada { get; set; }
+        public string ComentarioRecolector { get; set; } = string.Empty;
+        public bool Procesando { get; set; }
+    }
+}

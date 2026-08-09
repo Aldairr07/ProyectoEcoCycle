@@ -59,6 +59,14 @@
                                     Mis Donaciones
                                 </NavLink>
 
+                                <NavLink href="/recogida-domicilio" class="eco-item" @onclick="CerrarTodos">
+                                    Solicitar Recogida
+                                </NavLink>
+
+                                <NavLink href="/mis-recogidas" class="eco-item" @onclick="CerrarTodos">
+                                    Mis Recogidas
+                                </NavLink>
+
                                 <NavLink href="/puntos" class="eco-item" @onclick="CerrarTodos">
                                     Mis Puntos
                                 </NavLink>
@@ -185,6 +193,12 @@
                                          class="eco-item"
                                          @onclick="CerrarTodos">
                                     Donaciones
+                                </NavLink>
+
+                                <NavLink href="/recolector/solicitudes"
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
+                                    Recogidas a domicilio
                                 </NavLink>
 
                                 <NavLink href="/puntos-recoleccion"

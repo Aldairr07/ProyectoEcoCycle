@@ -15,6 +15,7 @@ namespace ProyectoEcoCycle.Components.Data
         public DbSet<PuntoRecoleccion> PuntosRecoleccion { get; set; }
         public DbSet<MaterialReciclable> MaterialesReciclables { get; set; }
         public DbSet<Entrega> Entregas { get; set; }
+        public DbSet<SolicitudRecogida> SolicitudesRecogida { get; set; }
         public DbSet<Recompensa> Recompensas { get; set; }
         public DbSet<UsuarioRecompensa> UsuariosRecompensas { get; set; }
         public DbSet<Notificacion> Notificaciones { get; set; }
@@ -217,6 +218,64 @@ namespace ProyectoEcoCycle.Components.Data
                       .WithMany()
                       .HasForeignKey(e => e.IdMaterial)
                       .HasConstraintName("fk_entrega_material");
+            });
+
+            // Tabla SolicitudRecogida
+            modelBuilder.Entity<SolicitudRecogida>(entity =>
+            {
+                entity.ToTable("SolicitudRecogida");
+
+                entity.HasKey(e => e.IdSolicitud)
+                      .HasName("pk_solicitud_recogida");
+
+                entity.Property(e => e.IdSolicitud)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.IdUsuario)
+                      .IsRequired();
+
+                entity.Property(e => e.Direccion)
+                      .HasMaxLength(255)
+                      .IsRequired();
+
+                entity.Property(e => e.TipoMaterial)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.Property(e => e.FechaHoraSolicitada)
+                      .HasColumnType("datetime2")
+                      .IsRequired();
+
+                entity.Property(e => e.Observaciones)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
+
+                entity.Property(e => e.Estado)
+                      .HasMaxLength(50)
+                      .IsRequired()
+                      .HasDefaultValue(SolicitudRecogidaEstados.Pendiente);
+
+                entity.Property(e => e.FechaCreacion)
+                      .HasColumnType("datetime2")
+                      .HasDefaultValueSql("GETDATE()");
+
+                entity.Property(e => e.FechaHoraAgendada)
+                      .HasColumnType("datetime2");
+
+                entity.Property(e => e.FechaCompletada)
+                      .HasColumnType("datetime2");
+
+                entity.Property(e => e.IdRecolectorAsignado)
+                      .IsRequired(false);
+
+                entity.Property(e => e.ComentarioRecolector)
+                      .HasMaxLength(300)
+                      .HasDefaultValue(string.Empty);
+
+                entity.HasOne<Usuario>()
+                      .WithMany()
+                      .HasForeignKey(e => e.IdUsuario)
+                      .HasConstraintName("fk_solicitudrecogida_usuario");
             });
 
             // Tabla Recompensa
