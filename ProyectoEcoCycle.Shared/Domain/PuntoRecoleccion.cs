@@ -10,6 +10,8 @@ namespace ProyectoEcoCycle.Shared.Domain
     {
         public int IdPunto { get; set; }
         public string Direccion { get; set; } = string.Empty;
+        public string Estado { get; set; } = string.Empty;
+        public string Municipio { get; set; } = string.Empty;
         public double Latitud { get; set; }
         public double Longitud { get; set; }
         public int IdEmpresa { get; set; }

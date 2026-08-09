@@ -1,160 +1,792 @@
 @page "/home"
 @rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
 @using ProyectoEcoCycle.Services
 @using ProyectoEcoCycle.Shared.Domain
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-<PageTitle>EcoCycle</PageTitle>
+<PageTitle>EcoCycle · Recicla y gana recompensas</PageTitle>
 
-<div class="hero-section text-center text-white">
-    <div class="container">
-        <h1 class="display-4 fw-bold">♻️ EcoCycle</h1>
-        <p class="lead">Sistema inteligente de gestión de reciclaje</p>
+<div class="eh-page">
 
-        @if (AuthSession.EstaAutenticado)
-        {
-            <div class="alert alert-light d-inline-block mt-3 mb-0">
-                Bienvenido, <strong>@AuthSession.UsuarioActual?.Nombre</strong>
-                <span class="badge bg-success ms-2">@AuthSession.RolActual</span>
-            </div>
-        }
-        else
-        {
-            <a class="btn btn-light btn-lg mt-3" href="/register">
-                Comenzar
-            </a>
-        }
-    </div>
-</div>
+    @* ================= HERO ================= *@
+    <section class="eh-hero">
+        <div class="eh-hero-blob eh-blob-1"></div>
+        <div class="eh-hero-blob eh-blob-2"></div>
 
-<div class="container mt-5">
+        <div class="container eh-hero-inner">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="eh-badge">♻️ Plataforma de reciclaje inteligente</span>
 
-    <div class="row mb-4 text-center">
-        <div class="col-md-4">
-            <div class="stat-card">
-                <h2>120</h2>
-                <p>Usuarios</p>
-            </div>
-        </div>
+                    @if (AuthSession.EstaAutenticado)
+                    {
+                        <h1 class="eh-title mt-3">
+                            Hola, @(AuthSession.UsuarioActual?.Nombre) 👋<br />
+                            <span class="eh-title-accent">sigue reciclando y ganando</span>
+                        </h1>
+                        <p class="eh-subtitle">
+                            Tienes <strong>@(AuthSession.UsuarioActual?.Puntos ?? 0) puntos</strong> disponibles.
+                            Dona más material reciclable o canjéalos por recompensas.
+                        </p>
+                        <div class="eh-hero-actions">
+                            <a class="btn eh-btn-light" href="/donar">Donar material</a>
+                            <a class="btn eh-btn-outline" href="/recompensas">Ver recompensas</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <h1 class="eh-title mt-3">
+                            Convierte tu reciclaje<br />
+                            <span class="eh-title-accent">en recompensas reales</span>
+                        </h1>
+                        <p class="eh-subtitle">
+                            Dona materiales reciclables en puntos de recolección cercanos, acumula puntos
+                            y canjéalos por cupones y beneficios. Así de simple.
+                        </p>
+                        <div class="eh-hero-actions">
+                            <a class="btn eh-btn-light" href="/register">Comenzar gratis</a>
+                            <a class="btn eh-btn-outline" href="#eh-como-funciona">Cómo funciona</a>
+                        </div>
+                    }
 
-        <div class="col-md-4">
-            <div class="stat-card">
-                <h2>85</h2>
-                <p>Materiales</p>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="stat-card">
-                <h2>@(AuthSession.UsuarioActual?.Puntos ?? 0)</h2>
-                <p>Mis puntos</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-4">
-
-        @if (AuthSession.EstaAutenticado)
-        {
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="icon">📍</div>
-                    <h3>Puntos de recolección</h3>
-                    <p>Consulta las ubicaciones registradas por el administrador.</p>
-                    <a class="btn btn-success" href="/puntos-recoleccion">
-                        Ver puntos
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="icon">🎁</div>
-                    <h3>Recompensas</h3>
-                    <p>Consulta y canjea recompensas con tus puntos EcoCycle.</p>
-                    <a class="btn btn-success" href="/recompensas">
-                        Ver recompensas
-                    </a>
-                </div>
-            </div>
-
-            @if (AuthSession.EsAdministrador)
-            {
-                <div class="col-md-4">
-                    <div class="feature-card">
-                        <div class="icon">🛡️</div>
-                        <h3>Usuarios</h3>
-                        <p>Administra permisos de usuarios, recolectores y administradores.</p>
-                        <a class="btn btn-success" href="/admin/usuarios">
-                            Administrar usuarios
-                        </a>
+                    <div class="eh-trust-row">
+                        <span>✅ Gratis</span>
+                        <span>🔒 Seguro</span>
+                        <span>⚡ Fácil de usar</span>
                     </div>
                 </div>
+
+                <div class="col-lg-6">
+                    <div class="eh-mockup-wrap">
+                        <span class="eh-floating eh-float-1">♻️</span>
+                        <span class="eh-floating eh-float-2">🌱</span>
+                        <span class="eh-floating eh-float-3">⭐</span>
+                        <span class="eh-floating eh-float-4">🎁</span>
+
+                        <div class="eh-mockup">
+                            <div class="eh-mockup-header">
+                                <span class="eh-mockup-dot"></span>
+                                <span class="eh-mockup-dot"></span>
+                                <span class="eh-mockup-dot"></span>
+                            </div>
+                            <div class="eh-mockup-body">
+                                <p class="eh-mockup-label">Mis puntos</p>
+                                <h2 class="eh-mockup-points">@(AuthSession.UsuarioActual?.Puntos ?? 1280)</h2>
+
+                                <div class="eh-mockup-progress">
+                                    <div class="eh-mockup-progress-fill"></div>
+                                </div>
+                                <p class="eh-mockup-caption">Te faltan 120 pts para tu próxima recompensa</p>
+
+                                <div class="eh-mockup-item">
+                                    <span>♻️</span>
+                                    <div>
+                                        <strong>Plástico · 2.5 kg</strong>
+                                        <small>Aprobado hace 2 días</small>
+                                    </div>
+                                    <span class="eh-mockup-plus">+25</span>
+                                </div>
+                                <div class="eh-mockup-item">
+                                    <span>🥫</span>
+                                    <div>
+                                        <strong>Aluminio · 1.2 kg</strong>
+                                        <small>Aprobado hace 5 días</small>
+                                    </div>
+                                    <span class="eh-mockup-plus">+24</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ================= ACCESOS RÁPIDOS (solo autenticado) ================= *@
+    @if (AuthSession.EstaAutenticado)
+    {
+        <section class="container eh-section">
+            <h2 class="eh-section-title eh-reveal">Tu panel</h2>
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3 eh-reveal">
+                    <a href="/donar" class="eh-quick-card">
+                        <span class="eh-quick-icon">📦</span>
+                        <h5>Donar material</h5>
+                        <p>Registra una nueva entrega</p>
+                    </a>
+                </div>
+                <div class="col-md-6 col-lg-3 eh-reveal">
+                    <a href="/mis-donaciones" class="eh-quick-card">
+                        <span class="eh-quick-icon">🧾</span>
+                        <h5>Mis donaciones</h5>
+                        <p>Revisa tu historial</p>
+                    </a>
+                </div>
+                <div class="col-md-6 col-lg-3 eh-reveal">
+                    <a href="/recompensas" class="eh-quick-card">
+                        <span class="eh-quick-icon">🎁</span>
+                        <h5>Recompensas</h5>
+                        <p>Canjea tus puntos</p>
+                    </a>
+                </div>
+                <div class="col-md-6 col-lg-3 eh-reveal">
+                    <a href="@(AuthSession.EsAdministrador ? "/admin/dashboard" : "/puntos-recoleccion")" class="eh-quick-card">
+                        <span class="eh-quick-icon">@(AuthSession.EsAdministrador ? "📊" : "📍")</span>
+                        <h5>@(AuthSession.EsAdministrador ? "Panel admin" : "Puntos de recolección")</h5>
+                        <p>@(AuthSession.EsAdministrador ? "Administra EcoCycle" : "Encuentra dónde donar")</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+    }
+
+    @* ================= IMPACTO / CONTADORES ================= *@
+    <section class="eh-impact-section">
+        <div class="container">
+            <h2 class="eh-section-title eh-section-title-light eh-reveal">Nuestro impacto en números</h2>
+            <div class="row g-4 text-center">
+                <div class="col-6 col-lg-3 eh-reveal">
+                    <div class="eh-impact-card">
+                        <div class="eh-impact-value">
+                            <span class="eh-counter" data-target="@KilosReciclados" data-decimals="1">0</span> kg
+                        </div>
+                        <p>Material reciclado</p>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 eh-reveal">
+                    <div class="eh-impact-card">
+                        <div class="eh-impact-value"><span class="eh-counter" data-target="@TotalUsuarios">0</span></div>
+                        <p>Usuarios registrados</p>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 eh-reveal">
+                    <div class="eh-impact-card">
+                        <div class="eh-impact-value"><span class="eh-counter" data-target="@DonacionesAprobadas">0</span></div>
+                        <p>Donaciones aprobadas</p>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 eh-reveal">
+                    <div class="eh-impact-card">
+                        <div class="eh-impact-value"><span class="eh-counter" data-target="@PuntosRecoleccion">0</span></div>
+                        <p>Puntos de recolección</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ================= CÓMO FUNCIONA ================= *@
+    <section class="container eh-section" id="eh-como-funciona">
+        <h2 class="eh-section-title eh-reveal">¿Cómo funciona?</h2>
+        <p class="eh-section-subtitle eh-reveal">Reciclar y ganar recompensas nunca fue tan sencillo</p>
+
+        <div class="eh-steps">
+            <div class="eh-step eh-reveal">
+                <div class="eh-step-circle">1</div>
+                <span class="eh-step-icon">📝</span>
+                <h5>Regístrate</h5>
+                <p>Crea tu cuenta gratis en menos de un minuto.</p>
+            </div>
+            <div class="eh-step eh-reveal">
+                <div class="eh-step-circle">2</div>
+                <span class="eh-step-icon">📍</span>
+                <h5>Dona tu material</h5>
+                <p>Lleva tu reciclaje a un punto de recolección y registra la entrega.</p>
+            </div>
+            <div class="eh-step eh-reveal">
+                <div class="eh-step-circle">3</div>
+                <span class="eh-step-icon">✅</span>
+                <h5>Se aprueba tu entrega</h5>
+                <p>Un administrador confirma el peso y te acredita los puntos.</p>
+            </div>
+            <div class="eh-step eh-reveal">
+                <div class="eh-step-circle">4</div>
+                <span class="eh-step-icon">🎁</span>
+                <h5>Canjea recompensas</h5>
+                <p>Usa tus puntos para obtener cupones y beneficios reales.</p>
+            </div>
+        </div>
+    </section>
+
+    @* ================= FEATURES ================= *@
+    <section class="eh-features-section">
+        <div class="container eh-section">
+            <h2 class="eh-section-title eh-reveal">Todo lo que necesitas para reciclar mejor</h2>
+            <p class="eh-section-subtitle eh-reveal">Una plataforma pensada para hacer del reciclaje un hábito</p>
+
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-4 eh-reveal">
+                    <div class="eh-feature-card">
+                        <div class="eh-feature-icon">🗺️</div>
+                        <h5>Mapa de puntos de recolección</h5>
+                        <p>Encuentra los puntos más cercanos registrados por empresas recolectoras.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4 eh-reveal">
+                    <div class="eh-feature-card">
+                        <div class="eh-feature-icon">⭐</div>
+                        <h5>Sistema de puntos</h5>
+                        <p>Gana puntos según el tipo y peso del material que dones.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4 eh-reveal">
+                    <div class="eh-feature-card">
+                        <div class="eh-feature-icon">🎟️</div>
+                        <h5>Catálogo de recompensas</h5>
+                        <p>Canjea cupones y beneficios con un código único, listo para copiar.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4 eh-reveal">
+                    <div class="eh-feature-card">
+                        <div class="eh-feature-icon">🧾</div>
+                        <h5>Seguimiento de donaciones</h5>
+                        <p>Consulta el estado de cada entrega: pendiente, aprobada o rechazada.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4 eh-reveal">
+                    <div class="eh-feature-card">
+                        <div class="eh-feature-icon">🔔</div>
+                        <h5>Notificaciones</h5>
+                        <p>Recibe avisos cuando tu donación sea revisada por un administrador.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4 eh-reveal">
+                    <div class="eh-feature-card">
+                        <div class="eh-feature-icon">🛡️</div>
+                        <h5>Roles para todos</h5>
+                        <p>Usuarios, recolectores y administradores, cada uno con su propio panel.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ================= CTA FINAL ================= *@
+    <section class="eh-cta-section">
+        <div class="container text-center eh-reveal">
+            @if (AuthSession.EstaAutenticado)
+            {
+                <h2 class="fw-bold mb-2">¿Listo para donar tu próximo material?</h2>
+                <p class="mb-4">Cada entrega suma puntos y ayuda al planeta.</p>
+                <a class="btn eh-btn-light btn-lg" href="/donar">Donar ahora</a>
             }
             else
             {
-                <div class="col-md-4">
-                    <div class="feature-card">
-                        <div class="icon">👤</div>
-                        <h3>Mi cuenta</h3>
-                        <p>Rol actual: <strong>@AuthSession.RolActual</strong>. Más funciones estarán disponibles después.</p>
-                        <button class="btn btn-outline-success" disabled>
-                            Próximamente
-                        </button>
-                    </div>
-                </div>
+                <h2 class="fw-bold mb-2">Únete a la comunidad EcoCycle</h2>
+                <p class="mb-4">Regístrate gratis y empieza a ganar recompensas por reciclar.</p>
+                <a class="btn eh-btn-light btn-lg" href="/register">Crear cuenta gratis</a>
             }
-        }
-        else
-        {
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="icon">🔐</div>
-                    <h3>Iniciar sesión</h3>
-                    <p>Accede para visualizar tus puntos, recompensas y puntos de recolección.</p>
-                    <a class="btn btn-success" href="/login">
-                        Entrar
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="icon">📝</div>
-                    <h3>Registrarse</h3>
-                    <p>Crea una cuenta con correo único y contraseña segura.</p>
-                    <a class="btn btn-success" href="/register">
-                        Crear cuenta
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="icon">♻️</div>
-                    <h3>Reciclaje</h3>
-                    <p>Administra puntos de recolección, recompensas y roles dentro del sistema EcoCycle.</p>
-                    <button class="btn btn-outline-success" disabled>
-                        Disponible al iniciar sesión
-                    </button>
-                </div>
-            </div>
-        }
-
-    </div>
+        </div>
+    </section>
 
 </div>
 
+<style>
+    .eh-page {
+        overflow-x: hidden;
+    }
 
-@code {
-    protected override Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender && !AuthSession.EstaAutenticado)
-        {
-            Navigation.NavigateTo("/login", forceLoad: false);
+    /* ---------- HERO ---------- */
+    .eh-hero {
+        position: relative;
+        background: linear-gradient(135deg, #14532d, #198754 45%, #20c997);
+        padding: 90px 0 110px;
+        overflow: hidden;
+        color: white;
+    }
+
+    .eh-hero-blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(10px);
+        opacity: .25;
+        background: white;
+    }
+
+    .eh-blob-1 {
+        width: 320px;
+        height: 320px;
+        top: -120px;
+        right: -80px;
+    }
+
+    .eh-blob-2 {
+        width: 220px;
+        height: 220px;
+        bottom: -100px;
+        left: -60px;
+    }
+
+    .eh-hero-inner {
+        position: relative;
+        z-index: 1;
+    }
+
+    .eh-badge {
+        display: inline-block;
+        background: rgba(255,255,255,.18);
+        border: 1px solid rgba(255,255,255,.35);
+        padding: .4rem .9rem;
+        border-radius: 999px;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .eh-title {
+        font-size: 2.6rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .eh-title-accent {
+        color: #d7ffe9;
+    }
+
+    .eh-subtitle {
+        font-size: 1.1rem;
+        opacity: .92;
+        margin-top: 1rem;
+        max-width: 520px;
+    }
+
+    .eh-hero-actions {
+        display: flex;
+        gap: .75rem;
+        flex-wrap: wrap;
+        margin-top: 1.75rem;
+    }
+
+    .eh-btn-light {
+        background: white;
+        color: #198754;
+        font-weight: 700;
+        padding: .7rem 1.6rem;
+        border-radius: 999px;
+        border: none;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+        .eh-btn-light:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,.2);
+            color: #198754;
         }
 
-        return Task.CompletedTask;
+    .eh-btn-outline {
+        background: transparent;
+        color: white;
+        font-weight: 700;
+        padding: .7rem 1.6rem;
+        border-radius: 999px;
+        border: 2px solid rgba(255,255,255,.7);
+        transition: transform .15s ease, background .15s ease;
+    }
+
+        .eh-btn-outline:hover {
+            background: rgba(255,255,255,.15);
+            transform: translateY(-3px);
+            color: white;
+        }
+
+    .eh-trust-row {
+        display: flex;
+        gap: 1.25rem;
+        margin-top: 2rem;
+        flex-wrap: wrap;
+        font-size: .9rem;
+        opacity: .9;
+    }
+
+    /* ---------- MOCKUP ---------- */
+    .eh-mockup-wrap {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .eh-mockup {
+        width: 100%;
+        max-width: 340px;
+        background: white;
+        border-radius: 26px;
+        box-shadow: 0 25px 60px rgba(0,0,0,.35);
+        overflow: hidden;
+        animation: eh-mockup-float 5s ease-in-out infinite;
+        color: #212529;
+    }
+
+    @@keyframes eh-mockup-float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-14px);
+        }
+    }
+
+    .eh-mockup-header {
+        background: #f1f3f4;
+        padding: .6rem .9rem;
+        display: flex;
+        gap: .4rem;
+    }
+
+    .eh-mockup-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ced4da;
+        display: inline-block;
+    }
+
+    .eh-mockup-body {
+        padding: 1.5rem;
+    }
+
+    .eh-mockup-label {
+        color: #6c757d;
+        margin: 0;
+        font-size: .85rem;
+    }
+
+    .eh-mockup-points {
+        color: #198754;
+        font-weight: 800;
+        font-size: 2.4rem;
+        margin: 0 0 .75rem;
+    }
+
+    .eh-mockup-progress {
+        background: #e9ecef;
+        border-radius: 999px;
+        height: 8px;
+        overflow: hidden;
+    }
+
+    .eh-mockup-progress-fill {
+        height: 100%;
+        width: 68%;
+        background: linear-gradient(90deg, #198754, #20c997);
+        border-radius: 999px;
+    }
+
+    .eh-mockup-caption {
+        font-size: .78rem;
+        color: #6c757d;
+        margin: .4rem 0 1.2rem;
+    }
+
+    .eh-mockup-item {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        background: #f8f9fa;
+        border-radius: 14px;
+        padding: .6rem .75rem;
+        margin-bottom: .6rem;
+    }
+
+        .eh-mockup-item span:first-child {
+            font-size: 1.4rem;
+        }
+
+        .eh-mockup-item strong {
+            display: block;
+            font-size: .85rem;
+        }
+
+        .eh-mockup-item small {
+            color: #6c757d;
+            font-size: .72rem;
+        }
+
+    .eh-mockup-plus {
+        margin-left: auto;
+        color: #198754;
+        font-weight: 700;
+        font-size: .85rem;
+    }
+
+    .eh-floating {
+        position: absolute;
+        font-size: 1.8rem;
+        filter: drop-shadow(0 8px 12px rgba(0,0,0,.25));
+        animation: eh-float 4s ease-in-out infinite;
+    }
+
+    .eh-float-1 {
+        top: 5%;
+        left: 8%;
+        animation-delay: 0s;
+    }
+
+    .eh-float-2 {
+        top: 15%;
+        right: 6%;
+        animation-delay: .6s;
+    }
+
+    .eh-float-3 {
+        bottom: 12%;
+        left: 2%;
+        animation-delay: 1.2s;
+    }
+
+    .eh-float-4 {
+        bottom: 4%;
+        right: 10%;
+        animation-delay: 1.8s;
+    }
+
+    @@keyframes eh-float {
+        0%, 100% {
+            transform: translateY(0) rotate(0deg);
+        }
+
+        50% {
+            transform: translateY(-18px) rotate(8deg);
+        }
+    }
+
+    /* ---------- SECTIONS ---------- */
+    .eh-section {
+        padding: 70px 0;
+    }
+
+    .eh-section-title {
+        font-weight: 800;
+        text-align: center;
+        font-size: 2rem;
+        color: #212529;
+    }
+
+    .eh-section-title-light {
+        color: white;
+    }
+
+    .eh-section-subtitle {
+        text-align: center;
+        color: #6c757d;
+        margin-top: -.5rem;
+        margin-bottom: 2.5rem;
+    }
+
+    /* ---------- QUICK ACCESS ---------- */
+    .eh-quick-card {
+        display: block;
+        background: white;
+        border-radius: 20px;
+        padding: 1.6rem;
+        text-align: center;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 8px 20px rgba(0,0,0,.06);
+        transition: transform .2s ease, box-shadow .2s ease;
+        height: 100%;
+    }
+
+        .eh-quick-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 32px rgba(25,135,84,.18);
+            color: inherit;
+        }
+
+    .eh-quick-icon {
+        font-size: 2.2rem;
+        display: block;
+        margin-bottom: .6rem;
+    }
+
+    .eh-quick-card h5 {
+        font-weight: 700;
+        margin-bottom: .3rem;
+    }
+
+    .eh-quick-card p {
+        color: #6c757d;
+        font-size: .85rem;
+        margin: 0;
+    }
+
+    /* ---------- IMPACT ---------- */
+    .eh-impact-section {
+        background: linear-gradient(135deg, #0f3d24, #198754);
+        padding: 70px 0;
+    }
+
+    .eh-impact-card {
+        color: white;
+    }
+
+    .eh-impact-value {
+        font-size: 2.6rem;
+        font-weight: 800;
+    }
+
+    .eh-impact-card p {
+        opacity: .85;
+        margin: 0;
+    }
+
+    /* ---------- STEPS ---------- */
+    .eh-steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        position: relative;
+    }
+
+    .eh-step {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem 1.25rem 1.5rem;
+        text-align: center;
+        box-shadow: 0 8px 20px rgba(0,0,0,.06);
+        position: relative;
+    }
+
+    .eh-step-circle {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #198754;
+        color: white;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto .75rem;
+    }
+
+    .eh-step-icon {
+        font-size: 2rem;
+        display: block;
+        margin-bottom: .5rem;
+    }
+
+    .eh-step h5 {
+        font-weight: 700;
+        margin-bottom: .4rem;
+    }
+
+    .eh-step p {
+        color: #6c757d;
+        font-size: .88rem;
+        margin: 0;
+    }
+
+    @@media (max-width: 991px) {
+        .eh-steps {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .eh-steps {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ---------- FEATURES ---------- */
+    .eh-features-section {
+        background: #f4f7f6;
+    }
+
+    .eh-feature-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.75rem;
+        height: 100%;
+        box-shadow: 0 8px 20px rgba(0,0,0,.06);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .eh-feature-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 32px rgba(25,135,84,.15);
+        }
+
+    .eh-feature-icon {
+        font-size: 2.1rem;
+        margin-bottom: .75rem;
+    }
+
+    .eh-feature-card h5 {
+        font-weight: 700;
+        margin-bottom: .5rem;
+    }
+
+    .eh-feature-card p {
+        color: #6c757d;
+        margin: 0;
+        font-size: .92rem;
+    }
+
+    /* ---------- CTA ---------- */
+    .eh-cta-section {
+        background: linear-gradient(135deg, #198754, #14532d);
+        color: white;
+        padding: 70px 0;
+    }
+
+    /* ---------- SCROLL REVEAL ---------- */
+    .eh-reveal {
+        opacity: 0;
+        transform: translateY(24px);
+        transition: opacity .6s ease, transform .6s ease;
+    }
+
+        .eh-reveal.eh-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+    @@media (max-width: 767px) {
+        .eh-title {
+            font-size: 2rem;
+        }
+
+        .eh-hero {
+            padding: 60px 0 90px;
+        }
+    }
+</style>
+
+@code {
+    private int TotalUsuarios { get; set; }
+    private int DonacionesAprobadas { get; set; }
+    private int PuntosRecoleccion { get; set; }
+    private double KilosReciclados { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        TotalUsuarios = await db.Usuarios.CountAsync();
+        PuntosRecoleccion = await db.PuntosRecoleccion.CountAsync();
+
+        var aprobadas = db.Entregas.AsNoTracking().Where(e => e.Estado == EntregaEstados.Aprobada);
+        DonacionesAprobadas = await aprobadas.CountAsync();
+
+        KilosReciclados = await (
+            from e in aprobadas
+            join m in db.MaterialesReciclables.AsNoTracking() on e.IdMaterial equals m.IdMaterial
+            select (double?)m.Peso).SumAsync() ?? 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
+            await JS.InvokeVoidAsync("ecInitCounters");
+        }
     }
 }

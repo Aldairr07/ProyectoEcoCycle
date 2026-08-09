@@ -14,5 +14,7 @@ namespace ProyectoEcoCycle.Contracts.Services
 
         Task DeleteEmpresaRecolectoraAsync(int empresaRecolectoraId);
 
+        Task<Dictionary<int, double>> GetPesoAcumuladoPorEmpresaAsync();
+
     }
 }

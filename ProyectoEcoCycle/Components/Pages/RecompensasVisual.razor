@@ -8,6 +8,7 @@
 @inject IUsuarioRecompensaDataService UsuarioRecompensaService
 @inject IUsuarioDataService UsuarioService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Recompensas</PageTitle>
 
@@ -23,7 +24,7 @@
 else
 {
     <div class="rewards-page container-fluid py-4">
-        <div class="rewards-hero mb-4">
+        <div class="rewards-hero mb-4 eh-reveal">
             <div>
                 <span class="badge bg-light text-success mb-2">@(AuthSession.EsAdministrador ? "Administración" : "Usuario")</span>
                 <h1 class="fw-bold mb-2">Recompensas</h1>
@@ -42,7 +43,20 @@ else
             <div class="alert alert-danger border-0 shadow-sm">@MensajeError</div>
         }
 
-        <div class="row g-3 mb-4">
+        @if (!string.IsNullOrWhiteSpace(CodigoRecienCanjeado))
+        {
+            <div class="alert alert-success border-0 shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <div class="fw-bold">🎉 ¡Cupón canjeado! Este es tu código:</div>
+                    <code class="fs-5">@CodigoRecienCanjeado</code>
+                </div>
+                <button class="btn btn-outline-success btn-sm" @onclick="() => CopiarCodigoAsync(CodigoRecienCanjeado)">
+                    @(CodigoCopiado ? "✔ Copiado" : "📋 Copiar código")
+                </button>
+            </div>
+        }
+
+        <div class="row g-3 mb-4 eh-reveal">
             <div class="col-md-4">
                 <div class="points-card h-100">
                     <span>⭐</span>
@@ -147,6 +161,7 @@ else
         else
         {
             <div class="row g-4">
+
                 @foreach (var recompensa in RecompensasFiltradas)
                 {
                     var yaCanjeada = RecompensasCanjeadas.Contains(recompensa.IdRecompensa);
@@ -170,6 +185,8 @@ else
                                          alt="Sin imagen" />
                                 }
 
+                                <span class="reward-points-badge">⭐ @recompensa.PuntosNecesarios pts</span>
+
                             </div>
 
                             <div class="reward-body">
@@ -182,26 +199,18 @@ else
                                     @recompensa.Descripcion
                                 </p>
 
-                                <div class="reward-points mb-3">
-                                    ⭐ @recompensa.PuntosNecesarios puntos
-                                </div>
-
                                 @if (AuthSession.EsAdministrador)
                                 {
                                     <div class="d-grid gap-2">
 
                                         <button class="btn btn-warning"
                                                 @onclick="() => EditarRecompensa(recompensa)">
-
                                             ✏ Editar
-
                                         </button>
 
                                         <button class="btn btn-danger"
                                                 @onclick="() => EliminarRecompensaAsync(recompensa.IdRecompensa)">
-
                                             🗑 Eliminar
-
                                         </button>
 
                                     </div>
@@ -222,9 +231,7 @@ else
                                 {
                                     <button class="btn btn-success w-100"
                                             @onclick="() => CanjearAsync(recompensa.IdRecompensa)">
-
                                         🎁 Canjear recompensa
-
                                     </button>
                                 }
 
@@ -234,32 +241,57 @@ else
 
                     </div>
                 }
+
             </div>
         }
-
         @if (!AuthSession.EsAdministrador && HistorialCanjes.Any())
         {
-            <div class="history-card mt-4">
-                <h4 class="fw-bold mb-3">Mis recompensas canjeadas</h4>
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Recompensa</th>
-                                <th>Fecha</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var canje in HistorialCanjes)
-                            {
-                                <tr>
-                                    <td>@ObtenerDescripcionRecompensa(canje.IdRecompensa)</td>
-                                    <td>@canje.FechaCanje.ToString("dd/MM/yyyy")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+            <div class="history-card mt-5 eh-reveal">
+
+                <h4 class="fw-bold mb-3">
+                    🧾 Mis recompensas canjeadas
+                </h4>
+
+                <div class="ticket-list">
+
+                    @foreach (var canje in HistorialCanjes)
+                    {
+                        var codigo = ObtenerCodigoRecompensa(canje.IdRecompensa);
+
+                        <div class="ticket">
+
+                            <div class="ticket-stub">🎁</div>
+
+                            <div class="ticket-body">
+
+                                <div class="ticket-info">
+                                    <h6>@ObtenerNombreRecompensa(canje.IdRecompensa)</h6>
+                                    <p>@ObtenerDescripcionRecompensa(canje.IdRecompensa)</p>
+                                    <span class="ticket-date">📅 @canje.FechaCanje.ToString("dd MMM yyyy")</span>
+                                </div>
+
+                                @if (string.IsNullOrWhiteSpace(codigo))
+                                {
+                                    <span class="text-muted">Sin código</span>
+                                }
+                                else
+                                {
+                                    <div class="ticket-code">
+                                        <code>@codigo</code>
+                                        <button class="btn btn-outline-success btn-sm"
+                                                @onclick="() => CopiarCodigoAsync(codigo, canje.IdRecompensa)">
+                                            @(CodigoCopiadoId == canje.IdRecompensa ? "✔" : "📋")
+                                        </button>
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+                    }
+
                 </div>
+
             </div>
         }
     </div>
@@ -274,6 +306,9 @@ else
     private string Filtro { get; set; } = string.Empty;
     private string MensajeExito { get; set; } = string.Empty;
     private string MensajeError { get; set; } = string.Empty;
+    private string CodigoRecienCanjeado { get; set; } = string.Empty;
+    private bool CodigoCopiado { get; set; }
+    private int? CodigoCopiadoId { get; set; }
     private bool Cargando { get; set; }
     private bool GuardandoRecompensa { get; set; }
     private bool EditandoRecompensa => RecompensaForm.IdRecompensa > 0;
@@ -298,20 +333,37 @@ else
         await CargarDatosAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // No solo en firstRender: el historial y las tarjetas
+        // terminan de cargar de forma asíncrona después del primer render.
+        await JS.InvokeVoidAsync("ecInitScrollReveal");
+    }
+
     private async Task CargarDatosAsync()
     {
         Cargando = true;
-        Recompensas = (await RecompensaService.GetAllRecompensaAsync()).ToList();
+
+        Recompensas = (await RecompensaService
+            .GetAllRecompensaAsync())
+            .ToList();
 
         if (AuthSession.UsuarioActual is not null)
         {
-            HistorialCanjes = (await UsuarioRecompensaService.GetUsuarioRecompensasByUsuarioAsync(AuthSession.UsuarioActual.IdUsuario)).ToList();
-            RecompensasCanjeadas = HistorialCanjes.Select(c => c.IdRecompensa).ToHashSet();
+            HistorialCanjes = (await UsuarioRecompensaService
+                .GetUsuarioRecompensasByUsuarioAsync(
+                    AuthSession.UsuarioActual.IdUsuario))
+                .ToList();
+
+            RecompensasCanjeadas = HistorialCanjes
+                .Select(c => c.IdRecompensa)
+                .ToHashSet();
         }
 
         if (AuthSession.EsAdministrador)
         {
             var usuarios = await UsuarioService.GetAllUsuarioAsync();
+
             UsuariosPuntos = usuarios
                 .OrderBy(u => u.Nombre)
                 .Select(u => new UsuarioPuntosViewModel
@@ -324,7 +376,6 @@ else
 
         Cargando = false;
     }
-
     private async Task GuardarRecompensaAsync()
     {
         LimpiarMensajes();
@@ -379,6 +430,7 @@ else
         {
             IdRecompensa = recompensa.IdRecompensa,
             Descripcion = recompensa.Descripcion,
+            CodigoCupon = recompensa.CodigoCupon,
             PuntosNecesarios = recompensa.PuntosNecesarios
         };
     }
@@ -415,13 +467,19 @@ else
     {
         LimpiarMensajes();
 
+        CodigoRecienCanjeado = string.Empty;
+        CodigoCopiado = false;
+
         if (AuthSession.UsuarioActual is null)
         {
             MensajeError = "Debes iniciar sesión para canjear recompensas.";
             return;
         }
 
-        var resultado = await RecompensaService.CanjearRecompensaAsync(AuthSession.UsuarioActual.IdUsuario, idRecompensa);
+        var resultado = await RecompensaService
+            .CanjearRecompensaAsync(
+                AuthSession.UsuarioActual.IdUsuario,
+                idRecompensa);
 
         if (!resultado.Success || resultado.Usuario is null)
         {
@@ -430,8 +488,38 @@ else
         }
 
         AuthSession.ActualizarUsuarioActual(resultado.Usuario);
+
         MensajeExito = resultado.Message;
+
         await CargarDatosAsync();
+
+        CodigoRecienCanjeado = ObtenerCodigoRecompensa(idRecompensa);
+    }
+    private string ObtenerCodigoRecompensa(int idRecompensa)
+    {
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.CodigoCupon ?? string.Empty;
+    }
+
+    private async Task CopiarCodigoAsync(string codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", codigo);
+        CodigoCopiado = true;
+    }
+
+    private async Task CopiarCodigoAsync(string codigo, int idRecompensa)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", codigo);
+        CodigoCopiadoId = idRecompensa;
     }
 
     private async Task GuardarPuntosUsuarioAsync(UsuarioPuntosViewModel item)
@@ -459,16 +547,22 @@ else
         MensajeExito = $"Puntos actualizados para {usuarioActualizado.Nombre}.";
         await CargarDatosAsync();
     }
+    private string ObtenerNombreRecompensa(int idRecompensa)
+    {
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Nombre ?? "Recompensa no disponible";
+    }
 
     private string ObtenerDescripcionRecompensa(int idRecompensa)
     {
-        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion ?? "Recompensa no disponible";
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion?? "Recompensa no disponible";
     }
 
     private void LimpiarMensajes()
     {
         MensajeExito = string.Empty;
         MensajeError = string.Empty;
+        CodigoRecienCanjeado = string.Empty;
+        CodigoCopiado = false;
     }
 
     private class UsuarioPuntosViewModel

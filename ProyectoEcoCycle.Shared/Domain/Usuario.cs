@@ -17,5 +17,12 @@ namespace ProyectoEcoCycle.Shared.Domain
         public string Rol { get; set; } = UsuarioRoles.Usuario;
         public string? FotoPerfil { get; set; }
         public DateTime FechaRegistro { get; set; }
+
+        // Preferencias de configuración
+        public bool NotificarAprobadas { get; set; } = true;
+        public bool NotificarRechazadas { get; set; } = true;
+        public bool NotificarRecompensas { get; set; } = true;
+        public bool NotificarSistema { get; set; } = true;
+        public int? IdPuntoFavorito { get; set; }
     }
 }

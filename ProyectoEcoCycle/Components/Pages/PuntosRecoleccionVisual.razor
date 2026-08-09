@@ -23,7 +23,7 @@
 else
 {
     <div class="eco-page container-fluid py-4">
-        <div class="eco-hero points-hero mb-4">
+        <div class="eco-hero points-hero mb-4 eh-reveal">
             <div>
                 <span class="badge bg-light text-success mb-2">@(AuthSession.EsAdministrador ? "Administración" : "Usuario")</span>
                 <h1 class="fw-bold mb-2">Puntos de recolección</h1>
@@ -44,21 +44,12 @@ else
             <div class="alert alert-danger border-0 shadow-sm">@MensajeError</div>
         }
 
-        <div class="row g-3 mb-4">
+        <div class="row g-3 mb-4 eh-reveal">
             <div class="col-md-8">
-                <div class="input-group shadow-sm">
+                <div class="input-group shadow-sm h-100">
                     <span class="input-group-text bg-white">🔎</span>
                     <input class="form-control" placeholder="Buscar por dirección, coordenadas o empresa"
                            @bind="Filtro" @bind:event="oninput" />
-                </div>
-            </div>
-            <div class="eco-card mb-4">
-                <h4 class="fw-bold mb-3">Mapa de puntos de recolección</h4>
-
-                <div id="mapa"
-                     style="height:500px;
-                    width:100%;
-                    border-radius:12px;">
                 </div>
             </div>
             <div class="col-md-4">
@@ -69,6 +60,16 @@ else
                         <h3 class="fw-bold mb-0">@PuntosFiltrados.Count()</h3>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="eco-card mb-4 eh-reveal">
+            <h4 class="fw-bold mb-3">Mapa de puntos de recolección</h4>
+
+            <div id="mapa"
+                 style="height:500px;
+                width:100%;
+                border-radius:12px;">
             </div>
         </div>
 
@@ -98,12 +99,91 @@ else
 
                 <div class="col-lg-8">
                     <div class="eco-card h-100">
+                        <h4 class="fw-bold mb-3">Empresas registradas</h4>
+                        <p class="text-muted small mb-3">
+                            Actualiza la capacidad de almacenamiento de cada centro cuando cambie.
+                        </p>
+
+                        @if (!Empresas.Any())
+                        {
+                            <p class="text-muted mb-0">Aún no hay empresas registradas.</p>
+                        }
+                        else
+                        {
+                            <div class="table-responsive empresas-table">
+                                <table class="table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Nombre</th>
+                                            <th style="width: 200px;">Capacidad</th>
+                                            <th style="width: 220px;">Ocupación</th>
+                                            <th style="width: 170px;">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var empresa in Empresas)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input class="form-control form-control-sm" @bind="empresa.Nombre" />
+                                                </td>
+                                                <td>
+                                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" @bind="empresa.Capacidad" />
+                                                </td>
+                                                <td>
+                                                    @{
+                                                        var ocupadoKg = ObtenerOcupacionKg(empresa.IdEmpresa);
+                                                        var porcentaje = ObtenerOcupacionPorcentaje(empresa);
+                                                        var colorBarra = porcentaje >= 90 ? "bg-danger" : porcentaje >= 70 ? "bg-warning" : "bg-success";
+                                                    }
+                                                    <div class="progress" style="height: 8px;" title="@($"{ocupadoKg:0.##} kg de {empresa.Capacidad:0.##} kg")">
+                                                        <div class="progress-bar @colorBarra" style="width: @(Math.Min(porcentaje, 100))%"></div>
+                                                    </div>
+                                                    <small class="text-muted d-block mt-1">
+                                                        @ocupadoKg.ToString("0.##") kg / @empresa.Capacidad.ToString("0.##") kg (@porcentaje.ToString("0.#")%)
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex gap-2">
+                                                        <button class="btn btn-outline-success btn-sm" @onclick="() => ActualizarEmpresaAsync(empresa)" disabled="@GuardandoEmpresa">
+                                                            💾 Guardar
+                                                        </button>
+                                                        <button class="btn btn-outline-danger btn-sm" @onclick="() => EliminarEmpresaAsync(empresa.IdEmpresa)" disabled="@GuardandoEmpresa">
+                                                            🗑
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-12">
+                    <div class="eco-card h-100">
                         <h4 class="fw-bold mb-3">@(EditandoPunto ? "Editar punto" : "Agregar punto")</h4>
 
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Dirección</label>
                                 <input class="form-control" @bind="PuntoForm.Direccion" placeholder="Av. Principal #120" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Estado</label>
+                                <input class="form-control"
+                                       @bind="PuntoForm.Estado"
+                                       placeholder="Ej. Guerrero" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Municipio</label>
+                                <input class="form-control"
+                                       @bind="PuntoForm.Municipio"
+                                       placeholder="Ej. Iguala" />
                             </div>
 
                             <div class="col-md-6">
@@ -163,39 +243,46 @@ else
         }
         else
         {
-            <div class="row g-4">
+            <div class="row g-4 eh-reveal">
                 @foreach (var punto in PuntosFiltrados)
                 {
-                    <div class="col-lg-4 col-md-6">
-                        <div class="eco-card point-card h-100">
-                            <div class="map-preview">🗺️</div>
-                            <div class="p-4">
-                                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                                    <h4 class="fw-bold mb-0">@ObtenerEmpresa(punto.IdEmpresa)</h4>
-                                    <span class="badge bg-success-subtle text-success">Activo</span>
-                                </div>
-                                <p class="text-muted mb-2">@punto.Direccion</p>
-                                <p>
-                                    <strong>Latitud:</strong> @punto.Latitud
-                                </p>
-
-                                <p>
-                                    <strong>Longitud:</strong> @punto.Longitud
-                                </p>
-                                @if (AuthSession.EsAdministrador)
-                                {
-                                    <div class="d-flex gap-2">
-                                        <button class="btn btn-outline-success flex-fill" @onclick="() => EditarPunto(punto)">Editar</button>
-                                        <button class="btn btn-outline-danger flex-fill" @onclick="() => EliminarPuntoAsync(punto.IdPunto)">Eliminar</button>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
-                                }
+                <div class="col-lg-4 col-md-6">
+                    <div class="eco-card point-card h-100">
+                        <div class="map-preview">🗺️</div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                <h4 class="fw-bold mb-0">@ObtenerEmpresa(punto.IdEmpresa)</h4>
+                                <span class="badge bg-success-subtle text-success">Activo</span>
                             </div>
+                            <p class="text-muted mb-2">@punto.Direccion</p>
+                            <p class="mb-2">
+                                <strong>Estado:</strong> @punto.Estado
+                            </p>
+                            <p class="mb-2">
+                                <strong>Municipio:</strong> @punto.Municipio
+                            </p>
+
+                            <p>
+                                <strong>Latitud:</strong> @punto.Latitud
+                            </p>
+
+                            <p>
+                                <strong>Longitud:</strong> @punto.Longitud
+                            </p>
+                            @if (AuthSession.EsAdministrador)
+                            {
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-outline-success flex-fill" @onclick="() => EditarPunto(punto)">Editar</button>
+                                    <button class="btn btn-outline-danger flex-fill" @onclick="() => EliminarPuntoAsync(punto.IdPunto)">Eliminar</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-success w-100" disabled>Ver detalles próximamente</button>
+                            }
                         </div>
                     </div>
+                </div>
                 }
             </div>
         }
@@ -212,9 +299,13 @@ else
         public string Direccion { get; set; } = string.Empty;
 
         public string Empresa { get; set; } = string.Empty;
+        public string Estado { get; set; } = string.Empty;
+        public string Municipio { get; set; } = string.Empty;
+
     }
     private List<PuntoRecoleccion> Puntos { get; set; } = new();
     private List<EmpresaRecolectora> Empresas { get; set; } = new();
+    private Dictionary<int, double> OcupacionPorEmpresa { get; set; } = new();
     private PuntoRecoleccion PuntoForm { get; set; } = new();
     private EmpresaRecolectora EmpresaForm { get; set; } = new();
     private string Filtro { get; set; } = string.Empty;
@@ -235,6 +326,8 @@ else
 
         var texto = Filtro.Trim().ToLower();
         return p.Direccion.ToLower().Contains(texto)
+            || p.Estado.ToLower().Contains(texto)
+            || p.Municipio.ToLower().Contains(texto)
             || p.Latitud.ToString().Contains(texto)
             || p.Longitud.ToString().Contains(texto)
             || ObtenerEmpresa(p.IdEmpresa).ToLower().Contains(texto);
@@ -260,6 +353,7 @@ else
             mapaInicializado = true;
 
             await ActualizarMapaAsync();
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
         }
     }
 
@@ -270,6 +364,8 @@ else
         Empresas = (await EmpresaService.GetAllEmpresaRecolectoraAsync()).ToList();
 
         Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
+
+        OcupacionPorEmpresa = await EmpresaService.GetPesoAcumuladoPorEmpresaAsync();
 
         Cargando = false;
 
@@ -313,6 +409,69 @@ else
         await CargarDatosAsync();
     }
 
+    private async Task ActualizarEmpresaAsync(EmpresaRecolectora empresa)
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para editar empresas.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(empresa.Nombre))
+        {
+            MensajeError = "El nombre de la empresa es obligatorio.";
+            return;
+        }
+
+        if (empresa.Capacidad <= 0)
+        {
+            MensajeError = "La capacidad debe ser mayor a 0.";
+            return;
+        }
+
+        GuardandoEmpresa = true;
+        await EmpresaService.UpdateEmpresaRecolectoraAsync(empresa);
+        GuardandoEmpresa = false;
+
+        MensajeExito = $"Capacidad de \"{empresa.Nombre}\" actualizada correctamente.";
+        await CargarDatosAsync();
+    }
+
+    private async Task EliminarEmpresaAsync(int idEmpresa)
+    {
+        LimpiarMensajes();
+
+        if (!AuthSession.EsAdministrador)
+        {
+            MensajeError = "No tienes permisos para eliminar empresas.";
+            return;
+        }
+
+        if (Puntos.Any(p => p.IdEmpresa == idEmpresa))
+        {
+            MensajeError = "No puedes eliminar una empresa que tiene puntos de recolección asignados. Reasígnalos o elimínalos primero.";
+            return;
+        }
+
+        try
+        {
+            GuardandoEmpresa = true;
+            await EmpresaService.DeleteEmpresaRecolectoraAsync(idEmpresa);
+            MensajeExito = "Empresa eliminada correctamente.";
+            await CargarDatosAsync();
+        }
+        catch (Exception)
+        {
+            MensajeError = "No se pudo eliminar la empresa.";
+        }
+        finally
+        {
+            GuardandoEmpresa = false;
+        }
+    }
+
     private async Task GuardarPuntoAsync()
     {
         LimpiarMensajes();
@@ -346,6 +505,16 @@ else
             MensajeError = "La longitud debe estar entre -180 y 180.";
             return;
         }
+        if (string.IsNullOrWhiteSpace(PuntoForm.Estado))
+        {
+            MensajeError = "El estado es obligatorio.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PuntoForm.Municipio))
+        {
+            MensajeError = "El municipio es obligatorio.";
+            return;
+        }
 
         GuardandoPunto = true;
 
@@ -353,6 +522,8 @@ else
         {
             IdPunto = PuntoForm.IdPunto,
             Direccion = PuntoForm.Direccion.Trim(),
+            Estado = PuntoForm.Estado.Trim(),
+            Municipio = PuntoForm.Municipio.Trim(),
             Latitud = PuntoForm.Latitud,
             Longitud = PuntoForm.Longitud,
             IdEmpresa = PuntoForm.IdEmpresa
@@ -381,6 +552,8 @@ else
         {
             IdPunto = punto.IdPunto,
             Direccion = punto.Direccion,
+            Estado = punto.Estado,
+            Municipio = punto.Municipio,
             Latitud = punto.Latitud,
             Longitud = punto.Longitud,
             IdEmpresa = punto.IdEmpresa
@@ -413,6 +586,21 @@ else
         return Empresas.FirstOrDefault(e => e.IdEmpresa == idEmpresa)?.Nombre ?? "Empresa no asignada";
     }
 
+    private double ObtenerOcupacionKg(int idEmpresa)
+    {
+        return OcupacionPorEmpresa.TryGetValue(idEmpresa, out var kg) ? kg : 0;
+    }
+
+    private double ObtenerOcupacionPorcentaje(EmpresaRecolectora empresa)
+    {
+        if (empresa.Capacidad <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Round(ObtenerOcupacionKg(empresa.IdEmpresa) / empresa.Capacidad * 100, 1);
+    }
+
     private async Task ActualizarMapaAsync()
     {
         if (!mapaInicializado)
@@ -424,6 +612,8 @@ else
                 Latitud = p.Latitud,
                 Longitud = p.Longitud,
                 Direccion = p.Direccion,
+                Estado = p.Estado,
+                Municipio = p.Municipio,
                 Empresa = ObtenerEmpresa(p.IdEmpresa)
             })
             .ToList();

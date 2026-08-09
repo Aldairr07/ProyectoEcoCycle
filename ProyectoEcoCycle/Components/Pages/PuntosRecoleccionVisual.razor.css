@@ -89,6 +89,11 @@
     border-radius: 12px;
 }
 
+.empresas-table {
+    max-height: 320px;
+    overflow: auto;
+}
+
 @media (max-width: 576px) {
     .eco-hero {
         padding: 1.5rem;

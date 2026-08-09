@@ -214,6 +214,36 @@ namespace ProyectoEcoCycle.Migrations
                     b.ToTable("Recompensa", (string)null);
                 });
 
+            modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.TarifaMaterial", b =>
+                {
+                    b.Property<int>("IdTarifa")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdTarifa"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("PuntosPorKg")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("IdTarifa")
+                        .HasName("pk_tarifa_material");
+
+                    b.HasIndex("Tipo")
+                        .IsUnique();
+
+                    b.ToTable("TarifaMaterial", (string)null);
+                });
+
             modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.Usuario", b =>
                 {
                     b.Property<int>("IdUsuario")
@@ -241,10 +271,33 @@ namespace ProyectoEcoCycle.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int?>("IdPuntoFavorito")
+                        .HasColumnType("int");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("NotificarAprobadas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotificarRechazadas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotificarRecompensas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotificarSistema")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("Puntos")
                         .ValueGeneratedOnAdd()

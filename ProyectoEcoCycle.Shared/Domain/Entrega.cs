@@ -14,5 +14,6 @@ namespace ProyectoEcoCycle.Shared.Domain
         public DateTime? FechaRevision { get; set; }
         public int? IdAdministradorRevision { get; set; }
         public string ComentarioRevision { get; set; } = string.Empty;
+        public int IdPunto { get; set; }
     }
 }
