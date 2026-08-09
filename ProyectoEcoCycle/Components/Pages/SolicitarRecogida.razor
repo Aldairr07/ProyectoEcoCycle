@@ -1,0 +1,280 @@
+@page "/recogida-domicilio"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@using ProyectoEcoCycle.Contracts.Services
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+@inject ITarifaMaterialDataService TarifaService
+@inject IJSRuntime JS
+
+<PageTitle>Solicitar recogida a domicilio</PageTitle>
+
+<div class="container py-4 pickup-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="pickup-hero mb-4 eh-reveal">
+                <div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Recogida a domicilio</span>
+                    <h1 class="fw-bold mb-2">Solicita que pasen por tu material</h1>
+                    <p class="mb-0 text-muted">Indica tu dirección y la fecha en la que te gustaría que un centro de recolección pase por tu casa. Te notificaremos cuando quede agendada.</p>
+                </div>
+                <div class="pickup-icon">🚚</div>
+            </div>
+
+            @if (!AuthSession.EstaAutenticado)
+            {
+                <div class="alert alert-warning shadow-sm border-0">
+                    Debes iniciar sesión para solicitar una recogida.
+                    <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+                </div>
+            }
+            else
+            {
+                @if (!string.IsNullOrWhiteSpace(Mensaje))
+                {
+                    <div class="alert @(EsExito ? "alert-success" : "alert-danger") shadow-sm border-0">@Mensaje</div>
+                }
+
+                <div class="row g-4">
+                    <div class="col-lg-7 eh-reveal">
+                        <div class="card shadow-sm border-0 rounded-4">
+                            <div class="card-body p-4">
+                                <h4 class="fw-bold mb-3">Datos de la recogida</h4>
+
+                                <EditForm Model="Formulario" OnValidSubmit="RegistrarSolicitudAsync">
+                                    <DataAnnotationsValidator />
+                                    <ValidationSummary />
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Dirección de recogida</label>
+                                        <InputTextArea class="form-control" rows="2" @bind-Value="Formulario.Direccion" placeholder="Calle, número, colonia/municipio, referencias..." />
+                                        <ValidationMessage For="@(() => Formulario.Direccion)" />
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Fecha deseada</label>
+                                            <InputDate class="form-control" @bind-Value="Formulario.Fecha" />
+                                            <ValidationMessage For="@(() => Formulario.Fecha)" />
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Hora deseada</label>
+                                            <InputText type="time" class="form-control" @bind-Value="Formulario.Hora" />
+                                            <ValidationMessage For="@(() => Formulario.Hora)" />
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3 mt-3">
+                                        <label class="form-label fw-semibold">Tipo de material</label>
+                                        <InputSelect class="form-select" @bind-Value="Formulario.TipoMaterial">
+                                            @foreach (var material in Materiales)
+                                            {
+                                                <option value="@material">@material</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => Formulario.TipoMaterial)" />
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-semibold">Observaciones</label>
+                                        <InputTextArea class="form-control" rows="3" @bind-Value="Formulario.Observaciones" placeholder="Opcional: cantidad aproximada, piso/depto, mejor horario de contacto, etc." />
+                                        <ValidationMessage For="@(() => Formulario.Observaciones)" />
+                                    </div>
+
+                                    <button class="btn btn-success w-100 py-2 fw-semibold" type="submit" disabled="@Guardando">
+                                        @(Guardando ? "Enviando solicitud..." : "🚚 Solicitar recogida")
+                                    </button>
+                                </EditForm>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5 eh-reveal">
+                        <div class="card shadow-sm border-0 rounded-4">
+                            <div class="card-body p-4">
+                                <h5 class="fw-bold mb-3">¿Cómo funciona?</h5>
+                                <div class="pickup-step">
+                                    <span class="pickup-step-num">1</span>
+                                    <div>
+                                        <strong>Envías tu solicitud</strong>
+                                        <p class="text-muted small mb-0">Con tu dirección, fecha y hora preferidas.</p>
+                                    </div>
+                                </div>
+                                <div class="pickup-step">
+                                    <span class="pickup-step-num">2</span>
+                                    <div>
+                                        <strong>Un centro la agenda</strong>
+                                        <p class="text-muted small mb-0">Confirman día y hora de la recogida.</p>
+                                    </div>
+                                </div>
+                                <div class="pickup-step">
+                                    <span class="pickup-step-num">3</span>
+                                    <div>
+                                        <strong>Pasan por tu material</strong>
+                                        <p class="text-muted small mb-0">Al completarse, la solicitud queda marcada como recogida.</p>
+                                    </div>
+                                </div>
+                                <NavLink class="btn btn-outline-success w-100 mt-2" href="/mis-recogidas">Ver mis solicitudes</NavLink>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .pickup-hero {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: center;
+        background: white;
+        border-radius: 24px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,.06);
+    }
+
+    .pickup-icon {
+        font-size: 3rem;
+    }
+
+    .pickup-step {
+        display: flex;
+        gap: .85rem;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+
+    .pickup-step-num {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #e8f5ee;
+        color: #198754;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    @@media (max-width: 768px) {
+        .pickup-hero {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+@code {
+    private SolicitudForm Formulario { get; set; } = new();
+    private bool Guardando { get; set; }
+    private string Mensaje { get; set; } = string.Empty;
+    private bool EsExito { get; set; }
+
+    private List<string> Materiales { get; set; } = new()
+    {
+        "Plástico", "Aluminio", "Papel", "Cartón", "Vidrio", "Electrónico", "Otro"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var tarifas = (await TarifaService.GetAllTarifaMaterialAsync())
+            .Where(t => t.Activo)
+            .Select(t => t.Tipo)
+            .OrderBy(t => t)
+            .ToList();
+
+        if (tarifas.Any())
+        {
+            Materiales = tarifas;
+        }
+
+        if (!Materiales.Contains(Formulario.TipoMaterial))
+        {
+            Formulario.TipoMaterial = Materiales.First();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
+        }
+    }
+
+    private async Task RegistrarSolicitudAsync()
+    {
+        Mensaje = string.Empty;
+        EsExito = false;
+
+        if (AuthSession.UsuarioActual is null)
+        {
+            Mensaje = "Debes iniciar sesión para solicitar una recogida.";
+            return;
+        }
+
+        if (!TimeSpan.TryParse(Formulario.Hora, out var hora))
+        {
+            Mensaje = "Selecciona una hora válida.";
+            return;
+        }
+
+        var fechaHora = Formulario.Fecha.Date + hora;
+
+        if (fechaHora < DateTime.Now)
+        {
+            Mensaje = "La fecha y hora deseadas deben estar en el futuro.";
+            return;
+        }
+
+        Guardando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var solicitud = new SolicitudRecogida
+        {
+            IdUsuario = AuthSession.UsuarioActual.IdUsuario,
+            Direccion = Formulario.Direccion.Trim(),
+            TipoMaterial = Formulario.TipoMaterial,
+            FechaHoraSolicitada = fechaHora,
+            Observaciones = Formulario.Observaciones?.Trim() ?? string.Empty,
+            Estado = SolicitudRecogidaEstados.Pendiente,
+            FechaCreacion = DateTime.Now
+        };
+
+        db.SolicitudesRecogida.Add(solicitud);
+        await db.SaveChangesAsync();
+
+        Guardando = false;
+        EsExito = true;
+        Mensaje = "Tu solicitud de recogida fue enviada. Te avisaremos cuando un centro de recolección la agende.";
+        Formulario = new SolicitudForm { TipoMaterial = Formulario.TipoMaterial };
+    }
+
+    private class SolicitudForm
+    {
+        [Required(ErrorMessage = "Ingresa la dirección de recogida.")]
+        [MaxLength(255, ErrorMessage = "La dirección no puede superar 255 caracteres.")]
+        public string Direccion { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Selecciona un tipo de material.")]
+        public string TipoMaterial { get; set; } = "Plástico";
+
+        [Required(ErrorMessage = "Selecciona la fecha deseada.")]
+        public DateTime Fecha { get; set; } = DateTime.Today.AddDays(1);
+
+        [Required(ErrorMessage = "Selecciona la hora deseada.")]
+        public string Hora { get; set; } = "10:00";
+
+        [MaxLength(300, ErrorMessage = "Las observaciones no pueden superar 300 caracteres.")]
+        public string Observaciones { get; set; } = string.Empty;
+    }
+}

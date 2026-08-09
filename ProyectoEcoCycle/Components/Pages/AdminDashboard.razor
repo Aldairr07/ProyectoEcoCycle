@@ -76,6 +76,15 @@
                     </div>
                 </div>
             </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-warning">
+                    <span class="kpi-icon">🚚</span>
+                    <div>
+                        <p class="mb-0">Recogidas por agendar</p>
+                        <h3 class="fw-bold mb-0">@RecogidasPendientes</h3>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <h5 class="fw-bold mb-3">Secciones de administración</h5>
@@ -105,6 +114,15 @@
                     <h5 class="fw-bold mt-3 mb-1">Recompensas</h5>
                     <p class="text-muted small mb-2">Administra el catálogo de cupones y su disponibilidad.</p>
                     <span class="section-metric">@RecompensasActivas activa(s)</span>
+                </NavLink>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <NavLink href="/recolector/solicitudes" class="section-card">
+                    <span class="section-icon bg-success-subtle text-success">🚚</span>
+                    <h5 class="fw-bold mt-3 mb-1">Recogidas a domicilio</h5>
+                    <p class="text-muted small mb-2">Agenda, completa o cancela las solicitudes de recogida de los usuarios.</p>
+                    <span class="section-metric">@RecogidasPendientes pendiente(s)</span>
                 </NavLink>
             </div>
 
@@ -279,6 +297,7 @@
     private int PuntosAcreditados { get; set; }
     private int RecompensasCanjeadas { get; set; }
     private int RecompensasActivas { get; set; }
+    private int RecogidasPendientes { get; set; }
     private List<DonacionResumen> UltimasPendientes { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
@@ -298,6 +317,7 @@
             .SumAsync(e => (int?)e.PuntosCalculados) ?? 0;
         RecompensasCanjeadas = await db.UsuariosRecompensas.CountAsync();
         RecompensasActivas = await db.Recompensas.CountAsync(r => r.Activa);
+        RecogidasPendientes = await db.SolicitudesRecogida.CountAsync(s => s.Estado == SolicitudRecogidaEstados.Pendiente);
 
         UltimasPendientes = await (
             from entrega in db.Entregas.AsNoTracking()
