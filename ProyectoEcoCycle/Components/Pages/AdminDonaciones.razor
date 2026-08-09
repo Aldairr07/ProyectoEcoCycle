@@ -8,6 +8,7 @@
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
 @inject IEmailService EmailService
+@inject ITarifaMaterialDataService TarifaService
 
 
 <PageTitle>Administrar donaciones</PageTitle>
@@ -285,6 +286,10 @@
 
         Cargando = true;
         Mensaje = string.Empty;
+
+        TarifasPorTipo = (await TarifaService.GetAllTarifaMaterialAsync())
+            .ToDictionary(t => t.Tipo, t => t.PuntosPorKg);
+
         await using var db = await DbFactory.CreateDbContextAsync();
 
         Donaciones = await (
@@ -455,25 +460,31 @@
                 usuario.Puntos += entrega.PuntosCalculados;
             }
 
-            db.Notificaciones.Add(new Notificacion
+            if (usuario is null || usuario.NotificarAprobadas)
             {
-                IdUsuario = entrega.IdUsuario,
-                Mensaje = $"Tu entrega fue aprobada y obtuviste {entrega.PuntosCalculados} puntos.",
-                Tipo = "Aprobada",
-                Leida = false,
-                Fecha = DateTime.Now
-            });
+                db.Notificaciones.Add(new Notificacion
+                {
+                    IdUsuario = entrega.IdUsuario,
+                    Mensaje = $"Tu entrega fue aprobada y obtuviste {entrega.PuntosCalculados} puntos.",
+                    Tipo = "Aprobada",
+                    Leida = false,
+                    Fecha = DateTime.Now
+                });
+            }
         }
         else
         {
-            db.Notificaciones.Add(new Notificacion
+            if (usuario is null || usuario.NotificarRechazadas)
             {
-                IdUsuario = entrega.IdUsuario,
-                Mensaje = $"Tu entrega fue rechazada. {entrega.ComentarioRevision}",
-                Tipo = "Rechazada",
-                Leida = false,
-                Fecha = DateTime.Now
-            });
+                db.Notificaciones.Add(new Notificacion
+                {
+                    IdUsuario = entrega.IdUsuario,
+                    Mensaje = $"Tu entrega fue rechazada. {entrega.ComentarioRevision}",
+                    Tipo = "Rechazada",
+                    Leida = false,
+                    Fecha = DateTime.Now
+                });
+            }
         }
 
         await db.SaveChangesAsync();
@@ -519,18 +530,12 @@
         await CargarDonacionesAsync();
     }
 
-    private static int PuntosPorKg(string tipoMaterial) => tipoMaterial switch
-    {
-        "Plástico" => 10,
-        "Aluminio" => 20,
-        "Papel" => 5,
-        "Cartón" => 6,
-        "Vidrio" => 8,
-        "Electrónico" => 30,
-        _ => 3
-    };
+    private Dictionary<string, int> TarifasPorTipo = new();
 
-    private static int CalcularPuntos(string tipoMaterial, double peso)
+    private int PuntosPorKg(string tipoMaterial) =>
+        TarifasPorTipo.TryGetValue(tipoMaterial, out var puntos) ? puntos : 3;
+
+    private int CalcularPuntos(string tipoMaterial, double peso)
     {
         if (peso <= 0)
         {

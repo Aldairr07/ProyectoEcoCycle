@@ -18,6 +18,7 @@ namespace ProyectoEcoCycle.Components.Data
         public DbSet<Recompensa> Recompensas { get; set; }
         public DbSet<UsuarioRecompensa> UsuariosRecompensas { get; set; }
         public DbSet<Notificacion> Notificaciones { get; set; }
+        public DbSet<TarifaMaterial> TarifasMateriales { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -63,6 +64,21 @@ namespace ProyectoEcoCycle.Components.Data
                 entity.Property(e => e.FechaRegistro)
                       .HasColumnType("datetime2")
                       .HasDefaultValueSql("GETDATE()");
+
+                entity.Property(e => e.NotificarAprobadas)
+                      .HasDefaultValue(true);
+
+                entity.Property(e => e.NotificarRechazadas)
+                      .HasDefaultValue(true);
+
+                entity.Property(e => e.NotificarRecompensas)
+                      .HasDefaultValue(true);
+
+                entity.Property(e => e.NotificarSistema)
+                      .HasDefaultValue(true);
+
+                entity.Property(e => e.IdPuntoFavorito)
+                      .IsRequired(false);
             });
 
             // Tabla EmpresaRecolectora
@@ -291,6 +307,31 @@ namespace ProyectoEcoCycle.Components.Data
                       .WithMany()
                       .HasForeignKey(e => e.IdUsuario)
                       .HasConstraintName("fk_notificacion_usuario");
+            });
+
+            // Tabla TarifaMaterial
+            modelBuilder.Entity<TarifaMaterial>(entity =>
+            {
+                entity.ToTable("TarifaMaterial");
+
+                entity.HasKey(e => e.IdTarifa)
+                      .HasName("pk_tarifa_material");
+
+                entity.Property(e => e.IdTarifa)
+                      .ValueGeneratedOnAdd();
+
+                entity.Property(e => e.Tipo)
+                      .HasMaxLength(50)
+                      .IsRequired();
+
+                entity.HasIndex(e => e.Tipo)
+                      .IsUnique();
+
+                entity.Property(e => e.PuntosPorKg)
+                      .IsRequired();
+
+                entity.Property(e => e.Activo)
+                      .HasDefaultValue(true);
             });
         }
     }

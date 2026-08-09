@@ -46,6 +46,8 @@ builder.Services.AddScoped<IEntregaDataService, EntregaDataService>();
 builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
 builder.Services.AddScoped<INotificacionDataService, NotificacionDataService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ITarifaMaterialRepository, TarifaMaterialRepository>();
+builder.Services.AddScoped<ITarifaMaterialDataService, TarifaMaterialDataService>();
 
 
 var app = builder.Build();

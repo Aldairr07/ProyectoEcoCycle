@@ -1,0 +1,190 @@
+﻿@page "/configuracion"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject AuthSessionService AuthSession
+@inject IUsuarioDataService UsuarioService
+@inject IPuntoRecoleccionDataService PuntoService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Configuración</PageTitle>
+
+@if (!AuthSession.EstaAutenticado)
+{
+    <div class="container py-5">
+        <div class="alert alert-warning shadow-sm border-0">
+            Debes iniciar sesión para acceder a la configuración.
+            <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+        </div>
+    </div>
+}
+else if (Usuario is null)
+{
+    <div class="container py-5">
+        <div class="spinner-border text-success" role="status"></div>
+    </div>
+}
+else
+{
+    <div class="eco-page container-fluid py-4">
+
+        <div class="eco-hero mb-4 eh-reveal">
+            <div>
+                <span class="badge bg-light text-success mb-2">
+                    @(AuthSession.EsAdministrador ? "Administrador" : "Usuario")
+                </span>
+                <h1 class="fw-bold">Configuración</h1>
+                <p class="mb-0">Ajusta tus notificaciones y tus preferencias de reciclaje.</p>
+            </div>
+            <div class="eco-hero-icon">⚙️</div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(MensajeExito))
+        {
+            <div class="alert alert-success">@MensajeExito</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(MensajeError))
+        {
+            <div class="alert alert-danger">@MensajeError</div>
+        }
+
+        <div class="row g-4">
+
+            <div class="col-lg-6 eh-reveal">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-1">🔔 Notificaciones</h5>
+                        <p class="text-muted small mb-4">
+                            Elige qué tipo de avisos quieres recibir dentro de EcoCycle.
+                        </p>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="notifAprobadas" @bind="Usuario.NotificarAprobadas" />
+                            <label class="form-check-label" for="notifAprobadas">
+                                ✅ Donaciones aprobadas
+                            </label>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="notifRechazadas" @bind="Usuario.NotificarRechazadas" />
+                            <label class="form-check-label" for="notifRechazadas">
+                                ❌ Donaciones rechazadas
+                            </label>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="notifRecompensas" @bind="Usuario.NotificarRecompensas" />
+                            <label class="form-check-label" for="notifRecompensas">
+                                🎁 Recompensas y canjes
+                            </label>
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="notifSistema" @bind="Usuario.NotificarSistema" />
+                            <label class="form-check-label" for="notifSistema">
+                                ℹ️ Avisos del sistema
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 eh-reveal">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-1">📍 Punto de recolección favorito</h5>
+                        <p class="text-muted small mb-4">
+                            Se preseleccionará automáticamente cuando registres una nueva donación.
+                        </p>
+
+                        <select class="form-select" @bind="IdPuntoFavoritoSeleccionado">
+                            <option value="0">Sin preferencia</option>
+                            @foreach (var punto in Puntos)
+                            {
+                                <option value="@punto.IdPunto">
+                                    @punto.Direccion — @punto.Municipio, @punto.Estado
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-4 eh-reveal">
+            <button class="btn btn-success px-4" @onclick="GuardarAsync" disabled="@Guardando">
+                @(Guardando ? "Guardando..." : "💾 Guardar cambios")
+            </button>
+        </div>
+
+    </div>
+}
+
+@code {
+    private Usuario? Usuario;
+    private List<PuntoRecoleccion> Puntos = new();
+    private int IdPuntoFavoritoSeleccionado;
+    private bool Guardando = false;
+    private string MensajeExito = string.Empty;
+    private string MensajeError = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EstaAutenticado)
+        {
+            return;
+        }
+
+        Usuario = await UsuarioService.GetUsuarioByIdAsync(AuthSession.UsuarioActual!.IdUsuario);
+        Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
+        IdPuntoFavoritoSeleccionado = Usuario?.IdPuntoFavorito ?? 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Se llama en cada render (no solo firstRender) porque el
+        // contenido real aparece después de que OnInitializedAsync
+        // termina de cargar los datos, no en el primer render.
+        await JS.InvokeVoidAsync("ecInitScrollReveal");
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (Usuario is null)
+        {
+            return;
+        }
+
+        Guardando = true;
+        MensajeExito = string.Empty;
+        MensajeError = string.Empty;
+
+        try
+        {
+            Usuario.IdPuntoFavorito = IdPuntoFavoritoSeleccionado == 0
+                ? null
+                : IdPuntoFavoritoSeleccionado;
+
+            var actualizado = await UsuarioService.UpdateUsuarioAsync(Usuario);
+            AuthSession.ActualizarUsuarioActual(actualizado);
+
+            MensajeExito = "Tu configuración se guardó correctamente.";
+        }
+        catch (Exception)
+        {
+            MensajeError = "No se pudo guardar la configuración. Intenta de nuevo.";
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+}

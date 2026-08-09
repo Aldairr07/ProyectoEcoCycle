@@ -185,6 +185,8 @@ else
                                          alt="Sin imagen" />
                                 }
 
+                                <span class="reward-points-badge">⭐ @recompensa.PuntosNecesarios pts</span>
+
                             </div>
 
                             <div class="reward-body">
@@ -196,10 +198,6 @@ else
                                 <p class="reward-description">
                                     @recompensa.Descripcion
                                 </p>
-
-                                <div class="reward-points mb-3">
-                                    ⭐ @recompensa.PuntosNecesarios puntos
-                                </div>
 
                                 @if (AuthSession.EsAdministrador)
                                 {
@@ -248,72 +246,49 @@ else
         }
         @if (!AuthSession.EsAdministrador && HistorialCanjes.Any())
         {
-            <div class="history-card mt-4">
+            <div class="history-card mt-5 eh-reveal">
 
                 <h4 class="fw-bold mb-3">
-                    Mis recompensas canjeadas
+                    🧾 Mis recompensas canjeadas
                 </h4>
 
-                <div class="table-responsive">
+                <div class="ticket-list">
 
-                    <table class="table align-middle mb-0">
+                    @foreach (var canje in HistorialCanjes)
+                    {
+                        var codigo = ObtenerCodigoRecompensa(canje.IdRecompensa);
 
-                        <thead>
-                            <tr>
-                                <th>Recompensa</th>
-                                <th>Detalles</th>
-                                <th>Fecha</th>
-                                <th>Código del cupón</th>
-                            </tr>
-                        </thead>
+                        <div class="ticket">
 
-                        <tbody>
+                            <div class="ticket-stub">🎁</div>
 
-                            @foreach (var canje in HistorialCanjes)
-                            {
-                                var codigo = ObtenerCodigoRecompensa(canje.IdRecompensa);
+                            <div class="ticket-body">
 
-                                <tr>
-                                    <td>
-                                        @ObtenerNombreRecompensa(canje.IdRecompensa)
-                                    </td>
+                                <div class="ticket-info">
+                                    <h6>@ObtenerNombreRecompensa(canje.IdRecompensa)</h6>
+                                    <p>@ObtenerDescripcionRecompensa(canje.IdRecompensa)</p>
+                                    <span class="ticket-date">📅 @canje.FechaCanje.ToString("dd MMM yyyy")</span>
+                                </div>
 
-                                    <td>
-                                        @ObtenerDescripcionRecompensa(canje.IdRecompensa)
-                                    </td>
+                                @if (string.IsNullOrWhiteSpace(codigo))
+                                {
+                                    <span class="text-muted">Sin código</span>
+                                }
+                                else
+                                {
+                                    <div class="ticket-code">
+                                        <code>@codigo</code>
+                                        <button class="btn btn-outline-success btn-sm"
+                                                @onclick="() => CopiarCodigoAsync(codigo, canje.IdRecompensa)">
+                                            @(CodigoCopiadoId == canje.IdRecompensa ? "✔" : "📋")
+                                        </button>
+                                    </div>
+                                }
 
-                                    <td>
-                                        @canje.FechaCanje.ToString("dd/MM/yyyy")
-                                    </td>
+                            </div>
 
-                                    <td>
-
-                                        @if (string.IsNullOrWhiteSpace(codigo))
-                                        {
-                                            <span class="text-muted">—</span>
-                                        }
-                                        else
-                                        {
-                                            <div class="d-flex align-items-center gap-2">
-
-                                                <code>@codigo</code>
-
-                                                <button class="btn btn-outline-success btn-sm"
-                                                        @onclick="() => CopiarCodigoAsync(codigo, canje.IdRecompensa)">
-                                                    @(CodigoCopiadoId == canje.IdRecompensa ? "✔" : "📋")
-                                                </button>
-
-                                            </div>
-                                        }
-
-                                    </td>
-
-                                </tr>
-                            }
-
-                        </tbody>
-
-                    </table>
+                        </div>
+                    }
 
                 </div>
 
@@ -360,10 +335,9 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            await JS.InvokeVoidAsync("ecInitScrollReveal");
-        }
+        // No solo en firstRender: el historial y las tarjetas
+        // terminan de cargar de forma asíncrona después del primer render.
+        await JS.InvokeVoidAsync("ecInitScrollReveal");
     }
 
     private async Task CargarDatosAsync()
@@ -580,7 +554,7 @@ else
 
     private string ObtenerDescripcionRecompensa(int idRecompensa)
     {
-        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion?? "Recompensa no disponible";
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion ?? "Recompensa no disponible";
     }
 
     private void LimpiarMensajes()

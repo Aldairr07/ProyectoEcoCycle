@@ -9,6 +9,7 @@
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
 @inject IPuntoRecoleccionDataService PuntoService
+@inject ITarifaMaterialDataService TarifaService
 @inject IJSRuntime JS
 
 <PageTitle>Donar material</PageTitle>
@@ -221,6 +222,20 @@
     protected override async Task OnInitializedAsync()
     {
         Puntos = (await PuntoService.GetAllPuntoRecoleccionAsync()).ToList();
+
+        var tarifas = (await TarifaService.GetAllTarifaMaterialAsync())
+            .Where(t => t.Activo)
+            .OrderBy(t => t.Tipo)
+            .ToList();
+
+        Materiales = tarifas.Any()
+            ? tarifas.Select(t => new MaterialPuntos(t.Tipo, t.PuntosPorKg)).ToList()
+            : Materiales;
+
+        if (Materiales.Any() && !Materiales.Any(m => m.Tipo == Formulario.TipoMaterial))
+        {
+            Formulario.TipoMaterial = Materiales.First().Tipo;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -240,7 +255,7 @@
         }
     }
 
-    private List<MaterialPuntos> Materiales { get; } = new()
+    private List<MaterialPuntos> Materiales { get; set; } = new()
     {
         new("Plástico", 10),
         new("Aluminio", 20),

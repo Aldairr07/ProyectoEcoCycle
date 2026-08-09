@@ -1,0 +1,257 @@
+﻿@page "/admin/configuracion"
+@rendermode InteractiveServer
+@using ProyectoEcoCycle.Contracts.Services
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject ITarifaMaterialDataService TarifaService
+@inject AuthSessionService AuthSession
+@inject IJSRuntime JS
+
+<PageTitle>Configuración del sistema</PageTitle>
+
+<div class="container-fluid py-4 admin-page">
+
+    <div class="admin-header mb-4">
+        <div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Panel administrativo</span>
+            <h1 class="fw-bold mb-1">Configuración del sistema</h1>
+            <p class="text-muted mb-0">Define cuántos puntos otorga cada kilo de material reciclable.</p>
+        </div>
+        <button class="btn btn-outline-success" @onclick="CargarAsync" disabled="@(Cargando || !AuthSession.EsAdministrador)">
+            @(Cargando ? "Actualizando..." : "🔄 Actualizar")
+        </button>
+    </div>
+
+    @if (!AuthSession.EstaAutenticado)
+    {
+        <div class="alert alert-warning shadow-sm border-0">
+            <h5 class="fw-bold">Debes iniciar sesión</h5>
+            <p class="mb-3">Necesitas una cuenta administradora para editar la configuración.</p>
+            <NavLink class="btn btn-success" href="/login">Ir al login</NavLink>
+        </div>
+    }
+    else if (!AuthSession.EsAdministrador)
+    {
+        <div class="alert alert-danger shadow-sm border-0">
+            <h5 class="fw-bold">Acceso denegado</h5>
+            <p class="mb-0">Tu rol actual es <strong>@AuthSession.RolActual</strong>. Solo los administradores pueden editar la configuración.</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(Mensaje))
+        {
+            <div class="alert @(EsExito ? "alert-success" : "alert-danger") shadow-sm border-0">
+                @Mensaje
+            </div>
+        }
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">➕ Agregar material</h5>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small text-muted">Tipo de material</label>
+                        <input class="form-control" @bind="NuevoTipo" placeholder="Ej. Textil" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Puntos por kg</label>
+                        <input type="number" min="0" class="form-control" @bind="NuevosPuntos" />
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-success w-100" @onclick="AgregarAsync" disabled="@Guardando">
+                            Agregar tarifa
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Tarifas por material</h5>
+
+                @if (Cargando)
+                {
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-success" role="status"></div>
+                    </div>
+                }
+                else if (!Tarifas.Any())
+                {
+                    <p class="text-muted mb-0">Aún no hay tarifas configuradas.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Material</th>
+                                    <th>Puntos por kg</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var tarifa in Tarifas)
+                                {
+                                    <tr>
+                                        <td>
+                                            <input class="form-control form-control-sm" @bind="tarifa.Tipo" style="max-width:220px;" />
+                                        </td>
+                                        <td>
+                                            <input type="number" min="0" class="form-control form-control-sm" @bind="tarifa.PuntosPorKg" style="max-width:120px;" />
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch mb-0">
+                                                <input class="form-check-input" type="checkbox" role="switch" @bind="tarifa.Activo" />
+                                                <label class="form-check-label small text-muted">
+                                                    @(tarifa.Activo ? "Activo" : "Inactivo")
+                                                </label>
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <button class="btn btn-sm btn-outline-success me-2" @onclick="() => GuardarAsync(tarifa)" disabled="@Guardando">
+                                                💾 Guardar
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => EliminarAsync(tarifa.IdTarifa)" disabled="@Guardando">
+                                                🗑 Eliminar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Estos valores son los que usan las páginas de "Donar material" y "Administrar donaciones" para calcular los puntos de cada entrega.
+                    </p>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<TarifaMaterial> Tarifas = new();
+    private bool Cargando = false;
+    private bool Guardando = false;
+    private string Mensaje = string.Empty;
+    private bool EsExito = true;
+
+    private string NuevoTipo = string.Empty;
+    private int NuevosPuntos = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthSession.EsAdministrador)
+        {
+            await CargarAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Se llama en cada render porque la tabla de tarifas se
+        // termina de cargar de forma asíncrona (no en el primer render).
+        await JS.InvokeVoidAsync("ecInitScrollReveal");
+    }
+
+    private async Task CargarAsync()
+    {
+        Cargando = true;
+        Tarifas = (await TarifaService.GetAllTarifaMaterialAsync())
+            .OrderBy(t => t.Tipo)
+            .ToList();
+        Cargando = false;
+    }
+
+    private async Task AgregarAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NuevoTipo))
+        {
+            Mensaje = "Escribe el nombre del material.";
+            EsExito = false;
+            return;
+        }
+
+        if (Tarifas.Any(t => t.Tipo.Equals(NuevoTipo.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            Mensaje = "Ya existe una tarifa para ese material.";
+            EsExito = false;
+            return;
+        }
+
+        Guardando = true;
+
+        try
+        {
+            await TarifaService.AddTarifaMaterialAsync(new TarifaMaterial
+            {
+                Tipo = NuevoTipo.Trim(),
+                PuntosPorKg = NuevosPuntos,
+                Activo = true
+            });
+
+            NuevoTipo = string.Empty;
+            NuevosPuntos = 0;
+            Mensaje = "Tarifa agregada correctamente.";
+            EsExito = true;
+
+            await CargarAsync();
+        }
+        catch (Exception)
+        {
+            Mensaje = "No se pudo agregar la tarifa.";
+            EsExito = false;
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private async Task GuardarAsync(TarifaMaterial tarifa)
+    {
+        Guardando = true;
+
+        try
+        {
+            await TarifaService.UpdateTarifaMaterialAsync(tarifa);
+            Mensaje = $"Tarifa de \"{tarifa.Tipo}\" actualizada.";
+            EsExito = true;
+        }
+        catch (Exception)
+        {
+            Mensaje = "No se pudo guardar el cambio.";
+            EsExito = false;
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private async Task EliminarAsync(int idTarifa)
+    {
+        Guardando = true;
+
+        try
+        {
+            await TarifaService.DeleteTarifaMaterialAsync(idTarifa);
+            Mensaje = "Tarifa eliminada.";
+            EsExito = true;
+            await CargarAsync();
+        }
+        catch (Exception)
+        {
+            Mensaje = "No se pudo eliminar la tarifa.";
+            EsExito = false;
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+}

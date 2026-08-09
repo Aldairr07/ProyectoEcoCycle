@@ -1,25 +1,56 @@
+/* ===========================================================
+   Recompensas — vista usuario
+   Concepto: cupones/boletos de canje (ticket), coherente con
+   que cada recompensa canjeada genera un "CodigoCupon".
+=========================================================== */
+
 .rewards-page {
-    background: #f4f8f5;
+    --rw-green-dark: #0f5132;
+    --rw-green: #198754;
+    --rw-green-soft: #e8f5ee;
+    --rw-gold: #d4a017;
+    --rw-gold-soft: #fbf1da;
+    --rw-ink: #1c2b23;
+    --rw-muted: #6b7d73;
+    background: radial-gradient(circle at 100% 0%, rgba(25, 135, 84, .06), transparent 45%), #f4f8f5;
     min-height: calc(100vh - 3.5rem);
 }
 
 .rewards-hero {
     border-radius: 24px;
-    padding: 2rem;
+    padding: 2rem 2.25rem;
     color: white;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    background: linear-gradient(135deg, #198754, #0f5132);
-    box-shadow: 0 18px 40px rgba(25, 135, 84, .18);
+    background: linear-gradient(135deg, var(--rw-green) 0%, var(--rw-green-dark) 100%);
+    box-shadow: 0 18px 40px rgba(15, 81, 50, .22);
+    position: relative;
+    overflow: hidden;
 }
+
+    .rewards-hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, .14) 1.5px, transparent 1.5px);
+        background-size: 18px 18px;
+        opacity: .5;
+        pointer-events: none;
+    }
+
+    .rewards-hero > * {
+        position: relative;
+        z-index: 1;
+    }
 
 .rewards-hero-icon {
     width: 86px;
     height: 86px;
     border-radius: 24px;
-    background: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .16);
+    border: 1px solid rgba(255, 255, 255, .25);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -27,54 +58,126 @@
     flex-shrink: 0;
 }
 
-.points-card, .reward-card, .reward-admin-card, .history-card, .empty-state {
+/* ---------- Tarjeta de puntos actuales ---------- */
+
+.points-card {
+    background: linear-gradient(135deg, var(--rw-gold-soft), #fff);
+    border: 1px solid rgba(212, 160, 23, .25);
+    border-radius: 22px;
+    padding: 1.2rem 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 12px 28px rgba(212, 160, 23, .12);
+}
+
+    .points-card span {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: var(--rw-gold);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.7rem;
+        box-shadow: 0 6px 14px rgba(212, 160, 23, .35);
+    }
+
+    .points-card p {
+        font-size: .8rem;
+        letter-spacing: .02em;
+    }
+
+    .points-card h2 {
+        color: var(--rw-ink);
+        font-size: 2rem;
+    }
+
+/* ---------- Tarjetas de recompensa ---------- */
+
+.reward-admin-card, .empty-state {
     background: white;
     border-radius: 22px;
     border: 1px solid rgba(0, 0, 0, .05);
     box-shadow: 0 12px 32px rgba(15, 81, 50, .08);
-}
-
-.points-card {
-    padding: 1.2rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.points-card span {
-    width: 58px;
-    height: 58px;
-    border-radius: 18px;
-    background: #e8f5ee;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.8rem;
-}
-
-.reward-card, .reward-admin-card, .history-card {
     padding: 1.5rem;
 }
 
-.reward-icon {
-    width: 62px;
-    height: 62px;
+.reward-card {
+    background: white;
     border-radius: 20px;
-    background: #e8f5ee;
+    border: 1px solid rgba(15, 81, 50, .07);
+    box-shadow: 0 10px 26px rgba(15, 81, 50, .08);
     display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform .22s ease, box-shadow .22s ease;
+}
+
+    .reward-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 40px rgba(15, 81, 50, .16);
+    }
+
+.reward-image {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: var(--rw-green-soft);
+    overflow: hidden;
+}
+
+    .reward-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform .35s ease;
+    }
+
+.reward-card:hover .reward-image img {
+    transform: scale(1.05);
+}
+
+.reward-points-badge {
+    position: absolute;
+    left: 1rem;
+    bottom: -18px;
+    background: var(--rw-gold);
+    color: white;
+    font-weight: 700;
+    font-size: .85rem;
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    box-shadow: 0 8px 18px rgba(212, 160, 23, .4);
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    font-size: 1.8rem;
-    margin-bottom: 1rem;
+    gap: .35rem;
+    white-space: nowrap;
+}
+
+.reward-body {
+    padding: 1.75rem 1.35rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.reward-title {
+    font-weight: 700;
+    color: var(--rw-ink);
+    margin-bottom: .35rem;
+}
+
+.reward-description {
+    color: var(--rw-muted);
+    font-size: .9rem;
+    flex: 1;
+    margin-bottom: 1.1rem;
 }
 
 .reward-points {
-    display: inline-flex;
-    padding: .45rem .8rem;
-    border-radius: 999px;
-    background: #e8f5ee;
-    color: #198754;
-    font-weight: 700;
+    display: none; /* el badge sobre la imagen reemplaza esta pastilla */
 }
 
 .empty-state {
@@ -96,6 +199,106 @@
     border-radius: 12px;
 }
 
+/* ---------- Historial de canjes: estilo boleto/cupón ---------- */
+
+.history-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+    .history-card > h4 {
+        color: var(--rw-ink);
+    }
+
+.ticket-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.ticket {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    background: white;
+    border-radius: 18px;
+    box-shadow: 0 10px 26px rgba(15, 81, 50, .08);
+    border: 1px solid rgba(15, 81, 50, .06);
+    overflow: hidden;
+}
+
+.ticket-stub {
+    flex-shrink: 0;
+    width: 84px;
+    background: linear-gradient(160deg, var(--rw-green), var(--rw-green-dark));
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.9rem;
+    position: relative;
+}
+
+    /* borde "picado" entre el talón y el cuerpo del boleto */
+    .ticket-stub::after {
+        content: "";
+        position: absolute;
+        right: -1px;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background-image: linear-gradient(to bottom, transparent 0, transparent 6px, rgba(255,255,255,.6) 6px, rgba(255,255,255,.6) 12px);
+        background-size: 1px 12px;
+    }
+
+.ticket-body {
+    flex: 1;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.ticket-info h6 {
+    font-weight: 700;
+    color: var(--rw-ink);
+    margin-bottom: .15rem;
+}
+
+.ticket-info p {
+    color: var(--rw-muted);
+    font-size: .85rem;
+    margin-bottom: .35rem;
+}
+
+.ticket-date {
+    font-size: .78rem;
+    color: var(--rw-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+.ticket-code {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--rw-green-soft);
+    border: 1px dashed rgba(25, 135, 84, .4);
+    border-radius: 12px;
+    padding: .5rem .8rem;
+}
+
+    .ticket-code code {
+        color: var(--rw-green-dark);
+        font-weight: 700;
+        letter-spacing: .03em;
+    }
+
 @media (max-width: 576px) {
     .rewards-hero {
         padding: 1.5rem;
@@ -104,5 +307,30 @@
 
     .rewards-hero-icon {
         display: none;
+    }
+
+    .ticket {
+        flex-direction: column;
+    }
+
+    .ticket-stub {
+        width: 100%;
+        height: 44px;
+    }
+
+        .ticket-stub::after {
+            right: 0;
+            left: 0;
+            bottom: -1px;
+            top: auto;
+            width: auto;
+            height: 1px;
+            background-image: linear-gradient(to right, transparent 0, transparent 6px, rgba(255,255,255,.6) 6px, rgba(255,255,255,.6) 12px);
+            background-size: 12px 1px;
+        }
+
+    .ticket-body {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }
