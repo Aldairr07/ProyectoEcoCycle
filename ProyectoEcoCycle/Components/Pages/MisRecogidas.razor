@@ -86,6 +86,7 @@
                                     <th>Material</th>
                                     <th>Estado</th>
                                     <th>Agendada</th>
+                                    <th>Kilos / Puntos</th>
                                     <th>Comentario del centro</th>
                                     <th class="text-end">Acciones</th>
                                 </tr>
@@ -106,6 +107,17 @@
                                             else
                                             {
                                                 @solicitud.FechaHoraAgendada.Value.ToString("dd/MM/yyyy HH:mm")
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (solicitud.Estado == SolicitudRecogidaEstados.Completada)
+                                            {
+                                                <span>@solicitud.PesoKg.ToString("0.##") kg</span>
+                                                <strong class="text-success d-block">+@solicitud.PuntosOtorgados pts</strong>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">—</span>
                                             }
                                         </td>
                                         <td>@(string.IsNullOrWhiteSpace(solicitud.ComentarioRecolector) ? "—" : solicitud.ComentarioRecolector)</td>
@@ -222,7 +234,9 @@
                 TipoMaterial = s.TipoMaterial,
                 Estado = s.Estado,
                 FechaHoraAgendada = s.FechaHoraAgendada,
-                ComentarioRecolector = s.ComentarioRecolector
+                ComentarioRecolector = s.ComentarioRecolector,
+                PesoKg = s.PesoKg,
+                PuntosOtorgados = s.PuntosOtorgados
             }).ToListAsync();
 
         Cargando = false;
@@ -285,6 +299,8 @@
         public string Estado { get; set; } = string.Empty;
         public DateTime? FechaHoraAgendada { get; set; }
         public string ComentarioRecolector { get; set; } = string.Empty;
+        public double PesoKg { get; set; }
+        public int PuntosOtorgados { get; set; }
         public bool Procesando { get; set; }
     }
 }

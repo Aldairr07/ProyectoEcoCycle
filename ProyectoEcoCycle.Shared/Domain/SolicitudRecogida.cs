@@ -16,5 +16,7 @@ namespace ProyectoEcoCycle.Shared.Domain
         public DateTime? FechaCompletada { get; set; }
         public int? IdRecolectorAsignado { get; set; }
         public string ComentarioRecolector { get; set; } = string.Empty;
+        public double PesoKg { get; set; }
+        public int PuntosOtorgados { get; set; }
     }
 }

@@ -268,6 +268,16 @@ namespace ProyectoEcoCycle.Migrations
                         .HasColumnType("nvarchar(300)")
                         .HasDefaultValue("");
 
+                    b.Property<double>("PesoKg")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0.0);
+
+                    b.Property<int>("PuntosOtorgados")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("TipoMaterial")
                         .IsRequired()
                         .HasMaxLength(50)

@@ -272,6 +272,13 @@ namespace ProyectoEcoCycle.Components.Data
                       .HasMaxLength(300)
                       .HasDefaultValue(string.Empty);
 
+                entity.Property(e => e.PesoKg)
+                      .HasColumnType("float")
+                      .HasDefaultValue(0);
+
+                entity.Property(e => e.PuntosOtorgados)
+                      .HasDefaultValue(0);
+
                 entity.HasOne<Usuario>()
                       .WithMany()
                       .HasForeignKey(e => e.IdUsuario)

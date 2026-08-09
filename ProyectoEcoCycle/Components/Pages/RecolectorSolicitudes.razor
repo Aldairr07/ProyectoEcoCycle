@@ -4,8 +4,10 @@
 @using ProyectoEcoCycle.Components.Data
 @using ProyectoEcoCycle.Services
 @using ProyectoEcoCycle.Shared.Domain
+@using ProyectoEcoCycle.Contracts.Services
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
+@inject ITarifaMaterialDataService TarifaService
 
 <PageTitle>Recogidas a domicilio</PageTitle>
 
@@ -138,6 +140,8 @@
                                     <th>Usuario</th>
                                     <th>Dirección</th>
                                     <th>Material</th>
+                                    <th>Kilos</th>
+                                    <th>Puntos</th>
                                     <th>Estado</th>
                                     <th>Agendar visita</th>
                                     <th>Comentario</th>
@@ -155,6 +159,38 @@
                                         </td>
                                         <td style="max-width:220px;">@solicitud.Direccion</td>
                                         <td>@solicitud.TipoMaterial</td>
+                                        <td style="min-width:170px;">
+                                            @if (solicitud.Estado == SolicitudRecogidaEstados.Pendiente || solicitud.Estado == SolicitudRecogidaEstados.Agendada)
+                                            {
+                                                <div class="input-group input-group-sm">
+                                                    <input type="number"
+                                                           min="0"
+                                                           step="0.01"
+                                                           class="form-control"
+                                                           @bind-value="solicitud.PesoEditable"
+                                                           @bind-value:event="oninput" />
+                                                    <span class="input-group-text">kg</span>
+                                                </div>
+                                                <button type="button" class="btn btn-link btn-sm p-0 mt-1" disabled="@solicitud.Procesando" @onclick="() => GuardarKilosAsync(solicitud)">
+                                                    💾 Guardar kilos
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span>@solicitud.PesoKg.ToString("0.##") kg</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (solicitud.Estado == SolicitudRecogidaEstados.Pendiente || solicitud.Estado == SolicitudRecogidaEstados.Agendada)
+                                            {
+                                                <strong class="text-success">@CalcularPuntos(solicitud.TipoMaterial, solicitud.PesoEditable)</strong>
+                                                <small class="text-muted d-block">Se aplicarán al completar</small>
+                                            }
+                                            else
+                                            {
+                                                <strong class="text-success">@solicitud.PuntosOtorgados</strong>
+                                            }
+                                        </td>
                                         <td><span class="badge rounded-pill @ClaseEstado(solicitud.Estado)">@solicitud.Estado</span></td>
                                         <td style="min-width:200px;">
                                             @if (solicitud.Estado == SolicitudRecogidaEstados.Pendiente || solicitud.Estado == SolicitudRecogidaEstados.Agendada)
@@ -231,6 +267,7 @@
     private bool EsExito { get; set; }
     private string Busqueda { get; set; } = string.Empty;
     private string FiltroEstado { get; set; } = "Todos";
+    private Dictionary<string, int> TarifasPorTipo { get; set; } = new();
 
     private bool TieneAcceso => AuthSession.EsAdministrador || AuthSession.EsRecolector;
 
@@ -263,6 +300,9 @@
         Cargando = true;
         Mensaje = string.Empty;
 
+        TarifasPorTipo = (await TarifaService.GetAllTarifaMaterialAsync())
+            .ToDictionary(t => t.Tipo, t => t.PuntosPorKg);
+
         await using var db = await DbFactory.CreateDbContextAsync();
 
         Solicitudes = await (
@@ -280,7 +320,10 @@
                 CorreoUsuario = usuario.Correo,
                 FechaHoraAgendada = solicitud.FechaHoraAgendada,
                 ComentarioRecolector = solicitud.ComentarioRecolector,
-                ComentarioTemporal = solicitud.ComentarioRecolector
+                ComentarioTemporal = solicitud.ComentarioRecolector,
+                PesoKg = solicitud.PesoKg,
+                PesoEditable = solicitud.PesoKg,
+                PuntosOtorgados = solicitud.PuntosOtorgados
             }).ToListAsync();
 
         foreach (var solicitud in Solicitudes)
@@ -311,6 +354,52 @@
         await CambiarEstadoAsync(solicitud, SolicitudRecogidaEstados.Cancelada, requiereFecha: false);
     }
 
+    private async Task GuardarKilosAsync(SolicitudAdminDetalle solicitud)
+    {
+        Mensaje = string.Empty;
+        EsExito = false;
+
+        if (AuthSession.UsuarioActual is null || !TieneAcceso)
+        {
+            Mensaje = "No tienes permisos para editar recogidas a domicilio.";
+            return;
+        }
+
+        if (solicitud.PesoEditable < 0)
+        {
+            Mensaje = "Los kilos no pueden ser negativos.";
+            return;
+        }
+
+        solicitud.Procesando = true;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var entidad = await db.SolicitudesRecogida.FirstOrDefaultAsync(s => s.IdSolicitud == solicitud.IdSolicitud);
+
+        if (entidad is null)
+        {
+            solicitud.Procesando = false;
+            Mensaje = "No se encontró la solicitud.";
+            return;
+        }
+
+        if (entidad.Estado == SolicitudRecogidaEstados.Completada || entidad.Estado == SolicitudRecogidaEstados.Cancelada)
+        {
+            solicitud.Procesando = false;
+            Mensaje = "Esta solicitud ya fue cerrada y no admite más cambios.";
+            await CargarSolicitudesAsync();
+            return;
+        }
+
+        entidad.PesoKg = solicitud.PesoEditable;
+        await db.SaveChangesAsync();
+
+        solicitud.PesoKg = entidad.PesoKg;
+        solicitud.Procesando = false;
+        EsExito = true;
+        Mensaje = $"Kilos actualizados a {entidad.PesoKg:0.##} kg. Se otorgarán {CalcularPuntos(solicitud.TipoMaterial, entidad.PesoKg)} puntos al marcar la recogida como realizada.";
+    }
+
     private async Task CambiarEstadoAsync(SolicitudAdminDetalle solicitud, string nuevoEstado, bool requiereFecha)
     {
         Mensaje = string.Empty;
@@ -325,6 +414,12 @@
         if (requiereFecha && solicitud.FechaAgendadaEditable == default)
         {
             Mensaje = "Selecciona la fecha y hora en que pasará el centro de recolección.";
+            return;
+        }
+
+        if (nuevoEstado == SolicitudRecogidaEstados.Completada && solicitud.PesoEditable <= 0)
+        {
+            Mensaje = "Ingresa los kilos recogidos (mayor a 0) antes de marcar la recogida como realizada.";
             return;
         }
 
@@ -351,23 +446,30 @@
         entidad.Estado = nuevoEstado;
         entidad.ComentarioRecolector = solicitud.ComentarioTemporal?.Trim() ?? string.Empty;
         entidad.IdRecolectorAsignado = AuthSession.UsuarioActual.IdUsuario;
+        entidad.PesoKg = solicitud.PesoEditable;
 
         if (requiereFecha)
         {
             entidad.FechaHoraAgendada = solicitud.FechaAgendadaEditable;
         }
 
+        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.IdUsuario == entidad.IdUsuario);
+
         if (nuevoEstado == SolicitudRecogidaEstados.Completada)
         {
             entidad.FechaCompletada = DateTime.Now;
-        }
+            entidad.PuntosOtorgados = CalcularPuntos(entidad.TipoMaterial, entidad.PesoKg);
 
-        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.IdUsuario == entidad.IdUsuario);
+            if (usuario != null)
+            {
+                usuario.Puntos += entidad.PuntosOtorgados;
+            }
+        }
 
         var mensajeNotificacion = nuevoEstado switch
         {
             SolicitudRecogidaEstados.Agendada => $"Tu recogida a domicilio quedó agendada para el {entidad.FechaHoraAgendada:dd/MM/yyyy HH:mm}.",
-            SolicitudRecogidaEstados.Completada => "¡Listo! Tu recogida a domicilio fue completada.",
+            SolicitudRecogidaEstados.Completada => $"¡Listo! Tu recogida a domicilio fue completada ({entidad.PesoKg:0.##} kg) y obtuviste {entidad.PuntosOtorgados} puntos.",
             SolicitudRecogidaEstados.Cancelada => $"Tu solicitud de recogida a domicilio fue cancelada. {entidad.ComentarioRecolector}".Trim(),
             _ => "Hubo una actualización en tu solicitud de recogida a domicilio."
         };
@@ -386,17 +488,27 @@
 
         await db.SaveChangesAsync();
 
+        solicitud.PesoKg = entidad.PesoKg;
+        solicitud.PuntosOtorgados = entidad.PuntosOtorgados;
         solicitud.Procesando = false;
         EsExito = true;
         Mensaje = nuevoEstado switch
         {
             SolicitudRecogidaEstados.Agendada => "Recogida agendada. El usuario fue notificado.",
-            SolicitudRecogidaEstados.Completada => "Recogida marcada como completada.",
+            SolicitudRecogidaEstados.Completada => $"Recogida marcada como completada. Se otorgaron {entidad.PuntosOtorgados} puntos al usuario.",
             SolicitudRecogidaEstados.Cancelada => "Solicitud cancelada.",
             _ => "Solicitud actualizada."
         };
 
         await CargarSolicitudesAsync();
+    }
+
+    private int PuntosPorKg(string tipoMaterial) =>
+        TarifasPorTipo.TryGetValue(tipoMaterial, out var puntos) ? puntos : 0;
+
+    private int CalcularPuntos(string tipoMaterial, double peso)
+    {
+        return (int)Math.Round(peso * PuntosPorKg(tipoMaterial), MidpointRounding.AwayFromZero);
     }
 
     private static string ClaseEstado(string estado) => estado switch
@@ -420,6 +532,9 @@
         public DateTime FechaAgendadaEditable { get; set; }
         public string ComentarioRecolector { get; set; } = string.Empty;
         public string ComentarioTemporal { get; set; } = string.Empty;
+        public double PesoKg { get; set; }
+        public double PesoEditable { get; set; }
+        public int PuntosOtorgados { get; set; }
         public bool Procesando { get; set; }
     }
 }
