@@ -70,5 +70,21 @@ namespace ProyectoEcoCycle.Repositories
             await _db.SaveChangesAsync();
             return foundEmpresa;
         }
+
+        public async Task<Dictionary<int, double>> GetPesoAcumuladoPorEmpresaAsync()
+        {
+            var pesosPorEmpresa = await (
+                from entrega in _db.Entregas.AsNoTracking()
+                where entrega.Estado == EntregaEstados.Aprobada
+                join punto in _db.PuntosRecoleccion.AsNoTracking()
+                    on entrega.IdPunto equals punto.IdPunto
+                join material in _db.MaterialesReciclables.AsNoTracking()
+                    on entrega.IdMaterial equals material.IdMaterial
+                group material.Peso by punto.IdEmpresa into g
+                select new { IdEmpresa = g.Key, Total = g.Sum() }
+            ).ToListAsync();
+
+            return pesosPorEmpresa.ToDictionary(p => p.IdEmpresa, p => p.Total);
+        }
     }
 }

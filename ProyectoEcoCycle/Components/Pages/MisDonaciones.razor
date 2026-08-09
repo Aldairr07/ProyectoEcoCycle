@@ -6,17 +6,18 @@
 @using ProyectoEcoCycle.Shared.Domain
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
+@inject IJSRuntime JS
 
 <PageTitle>Mis donaciones</PageTitle>
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div class="eco-hero mb-4 eh-reveal">
         <div>
-            <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Historial personal</span>
+            <span class="badge bg-light text-success mb-2">Historial personal</span>
             <h1 class="fw-bold mb-1">Mis donaciones</h1>
-            <p class="text-muted mb-0">Consulta tus entregas pendientes, aprobadas o rechazadas.</p>
+            <p class="mb-0">Consulta tus entregas pendientes, aprobadas o rechazadas.</p>
         </div>
-        <NavLink class="btn btn-success" href="/donar">Nueva donación</NavLink>
+        <NavLink class="btn eh-btn-light-local" href="/donar">📦 Nueva donación</NavLink>
     </div>
 
     @if (!AuthSession.EstaAutenticado)
@@ -29,24 +30,42 @@
     else
     {
         <div class="row g-3 mb-4">
-            <div class="col-md-4"><div class="stat-card"><span>Pendientes</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Pendiente)</strong></div></div>
-            <div class="col-md-4"><div class="stat-card"><span>Aprobadas</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Aprobada)</strong></div></div>
-            <div class="col-md-4"><div class="stat-card"><span>Puntos aprobados</span><strong>@Donaciones.Where(d => d.Estado == EntregaEstados.Aprobada).Sum(d => d.PuntosCalculados)</strong></div></div>
+            <div class="col-md-4 eh-reveal"><div class="stat-card"><span>⏳ Pendientes</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Pendiente)</strong></div></div>
+            <div class="col-md-4 eh-reveal"><div class="stat-card"><span>✅ Aprobadas</span><strong>@Donaciones.Count(d => d.Estado == EntregaEstados.Aprobada)</strong></div></div>
+            <div class="col-md-4 eh-reveal"><div class="stat-card"><span>⭐ Puntos aprobados</span><strong>@Donaciones.Where(d => d.Estado == EntregaEstados.Aprobada).Sum(d => d.PuntosCalculados)</strong></div></div>
         </div>
 
-        <div class="card shadow-sm border-0 rounded-4">
+        <div class="card shadow-sm border-0 rounded-4 eh-reveal">
             <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h5 class="fw-bold mb-0">Historial de entregas</h5>
+                    <select class="form-select form-select-sm w-auto" @bind="FiltroEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="@EntregaEstados.Pendiente">⏳ Pendientes</option>
+                        <option value="@EntregaEstados.Aprobada">✅ Aprobadas</option>
+                        <option value="@EntregaEstados.Rechazada">❌ Rechazadas</option>
+                    </select>
+                </div>
+
                 @if (Cargando)
                 {
                     <div class="text-center py-5"><div class="spinner-border text-success"></div><p class="text-muted mt-3">Cargando donaciones...</p></div>
                 }
                 else if (!Donaciones.Any())
                 {
-                    <div class="text-center py-5">
-                        <div class="fs-1">♻️</div>
+                    <div class="empty-state">
+                        <div class="empty-icon">♻️</div>
                         <h5>Aún no tienes donaciones</h5>
                         <p class="text-muted">Registra tu primera entrega de material reciclable.</p>
                         <NavLink class="btn btn-success" href="/donar">Donar material</NavLink>
+                    </div>
+                }
+                else if (!DonacionesFiltradas.Any())
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <h5>Sin resultados</h5>
+                        <p class="text-muted">No hay donaciones con el estado seleccionado.</p>
                     </div>
                 }
                 else
@@ -60,19 +79,31 @@
                                     <th>Peso</th>
                                     <th>Puntos</th>
                                     <th>Estado</th>
+                                    <th>Punto de recolección</th>
                                     <th>Observaciones</th>
                                     <th>Revisión</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var donacion in Donaciones)
+                                @foreach (var donacion in DonacionesFiltradas)
                                 {
                                     <tr>
                                         <td>@donacion.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
                                         <td>@donacion.TipoMaterial</td>
                                         <td>@donacion.Peso.ToString("0.##") kg</td>
                                         <td><strong class="text-success">@donacion.PuntosCalculados</strong></td>
-                                        <td><span class="badge rounded-pill @ClaseEstado(donacion.Estado)">@donacion.Estado</span></td>
+                                        <td><span class="badge rounded-pill @ClaseEstado(donacion.Estado)">@IconoEstado(donacion.Estado) @donacion.Estado</span></td>
+                                        <td>
+                                            @if (string.IsNullOrWhiteSpace(donacion.DireccionPunto))
+                                            {
+                                                <span class="text-muted">Sin asignar</span>
+                                            }
+                                            else
+                                            {
+                                                <div class="fw-semibold">@donacion.DireccionPunto</div>
+                                                <small class="text-muted">@donacion.MunicipioPunto, @donacion.EstadoPunto</small>
+                                            }
+                                        </td>
                                         <td>@(string.IsNullOrWhiteSpace(donacion.Observaciones) ? "—" : donacion.Observaciones)</td>
                                         <td>
                                             @if (donacion.FechaRevision is null)
@@ -105,20 +136,67 @@
         border-radius: 18px;
         padding: 1.25rem;
         box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        transition: transform .2s ease, box-shadow .2s ease;
     }
-    .stat-card span { display:block; color:#6c757d; }
-    .stat-card strong { font-size:2rem; color:#198754; }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(25,135,84,.15);
+        }
+
+        .stat-card span {
+            display: block;
+            color: #6c757d;
+        }
+
+        .stat-card strong {
+            font-size: 2rem;
+            color: #198754;
+        }
+
+    .eh-btn-light-local {
+        background: white;
+        color: #198754 !important;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: .6rem 1.4rem;
+        border: none;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+        .eh-btn-light-local:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(0,0,0,.18);
+        }
+
+    table tbody tr:hover {
+        background: #f6fff9;
+    }
 </style>
 
 @code {
     private List<DonacionDetalle> Donaciones { get; set; } = new();
     private bool Cargando { get; set; }
+    private string FiltroEstado { get; set; } = string.Empty;
+
+    private IEnumerable<DonacionDetalle> DonacionesFiltradas =>
+        string.IsNullOrWhiteSpace(FiltroEstado)
+            ? Donaciones
+            : Donaciones.Where(d => d.Estado == FiltroEstado);
 
     protected override async Task OnInitializedAsync()
     {
         if (AuthSession.EstaAutenticado)
         {
             await CargarDonacionesAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
         }
     }
 
@@ -135,6 +213,8 @@
         Donaciones = await (
             from entrega in db.Entregas.AsNoTracking()
             join material in db.MaterialesReciclables.AsNoTracking() on entrega.IdMaterial equals material.IdMaterial
+            join punto in db.PuntosRecoleccion.AsNoTracking() on entrega.IdPunto equals punto.IdPunto into puntosJoin
+            from punto in puntosJoin.DefaultIfEmpty()
             where entrega.IdUsuario == AuthSession.UsuarioActual.IdUsuario
             orderby entrega.Fecha descending
             select new DonacionDetalle
@@ -147,7 +227,10 @@
                 PuntosCalculados = entrega.PuntosCalculados,
                 Observaciones = entrega.Observaciones,
                 FechaRevision = entrega.FechaRevision,
-                ComentarioRevision = entrega.ComentarioRevision
+                ComentarioRevision = entrega.ComentarioRevision,
+                DireccionPunto = punto != null ? punto.Direccion : string.Empty,
+                MunicipioPunto = punto != null ? punto.Municipio : string.Empty,
+                EstadoPunto = punto != null ? punto.Estado : string.Empty
             }).ToListAsync();
 
         Cargando = false;
@@ -158,6 +241,13 @@
         EntregaEstados.Aprobada => "bg-success",
         EntregaEstados.Rechazada => "bg-danger",
         _ => "bg-warning text-dark"
+    };
+
+    private static string IconoEstado(string estado) => estado switch
+    {
+        EntregaEstados.Aprobada => "✅",
+        EntregaEstados.Rechazada => "❌",
+        _ => "⏳"
     };
 
     private class DonacionDetalle
@@ -171,5 +261,8 @@
         public string Observaciones { get; set; } = string.Empty;
         public DateTime? FechaRevision { get; set; }
         public string ComentarioRevision { get; set; } = string.Empty;
+        public string DireccionPunto { get; set; } = string.Empty;
+        public string MunicipioPunto { get; set; } = string.Empty;
+        public string EstadoPunto { get; set; } = string.Empty;
     }
 }

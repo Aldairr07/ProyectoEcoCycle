@@ -13,9 +13,8 @@ namespace ProyectoEcoCycle.Shared.Domain
         public string Nombre { get; set; } = string.Empty;
 
         public string Descripcion { get; set; } = string.Empty;
-
+        public string CodigoCupon { get; set; } = string.Empty;
         public int PuntosNecesarios { get; set; }
-
         public bool Activa { get; set; } = true;
         public string? Imagen { get; set; }
 
