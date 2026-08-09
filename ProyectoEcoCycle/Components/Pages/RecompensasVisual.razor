@@ -554,7 +554,7 @@ else
 
     private string ObtenerDescripcionRecompensa(int idRecompensa)
     {
-        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion ?? "Recompensa no disponible";
+        return Recompensas.FirstOrDefault(r => r.IdRecompensa == idRecompensa)?.Descripcion?? "Recompensa no disponible";
     }
 
     private void LimpiarMensajes()

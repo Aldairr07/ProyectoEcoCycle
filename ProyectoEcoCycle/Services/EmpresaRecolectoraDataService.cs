@@ -35,4 +35,9 @@ public class EmpresaRecolectoraDataService : IEmpresaRecolectoraDataService
     {
         return _repository.UpdateEmpresaRecolectoraAsync(empresaRecolectora);
     }
+
+    public Task<Dictionary<int, double>> GetPesoAcumuladoPorEmpresaAsync()
+    {
+        return _repository.GetPesoAcumuladoPorEmpresaAsync();
+    }
 }
