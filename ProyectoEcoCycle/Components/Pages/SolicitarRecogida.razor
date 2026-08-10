@@ -11,14 +11,14 @@
 @inject ITarifaMaterialDataService TarifaService
 @inject IJSRuntime JS
 
-<PageTitle>Solicitar recogida a domicilio</PageTitle>
+<PageTitle>Solicitar recolecciones a domicilio</PageTitle>
 
 <div class="container py-4 pickup-page">
     <div class="row justify-content-center">
         <div class="col-lg-10">
             <div class="pickup-hero mb-4 eh-reveal">
                 <div>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Recogida a domicilio</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Recoleccion a domicilio</span>
                     <h1 class="fw-bold mb-2">Solicita que pasen por tu material</h1>
                     <p class="mb-0 text-muted">Indica tu dirección y la fecha en la que te gustaría que un centro de recolección pase por tu casa. Te notificaremos cuando quede agendada.</p>
                 </div>
@@ -43,14 +43,14 @@
                     <div class="col-lg-7 eh-reveal">
                         <div class="card shadow-sm border-0 rounded-4">
                             <div class="card-body p-4">
-                                <h4 class="fw-bold mb-3">Datos de la recogida</h4>
+                                <h4 class="fw-bold mb-3">Datos de la recolección</h4>
 
                                 <EditForm Model="Formulario" OnValidSubmit="RegistrarSolicitudAsync">
                                     <DataAnnotationsValidator />
                                     <ValidationSummary />
 
                                     <div class="mb-3">
-                                        <label class="form-label fw-semibold">Dirección de recogida</label>
+                                        <label class="form-label fw-semibold">Dirección de recolección</label>
                                         <InputTextArea class="form-control" rows="2" @bind-Value="Formulario.Direccion" placeholder="Calle, número, colonia/municipio, referencias..." />
                                         <ValidationMessage For="@(() => Formulario.Direccion)" />
                                     </div>
@@ -86,7 +86,7 @@
                                     </div>
 
                                     <button class="btn btn-success w-100 py-2 fw-semibold" type="submit" disabled="@Guardando">
-                                        @(Guardando ? "Enviando solicitud..." : "🚚 Solicitar recogida")
+                                        @(Guardando ? "Enviando solicitud..." : "🚚 Solicitar recolección")
                                     </button>
                                 </EditForm>
                             </div>
@@ -108,14 +108,14 @@
                                     <span class="pickup-step-num">2</span>
                                     <div>
                                         <strong>Un centro la agenda</strong>
-                                        <p class="text-muted small mb-0">Confirman día y hora de la recogida.</p>
+                                        <p class="text-muted small mb-0">Confirman día y hora de la recolección.</p>
                                     </div>
                                 </div>
                                 <div class="pickup-step">
                                     <span class="pickup-step-num">3</span>
                                     <div>
                                         <strong>Pasan por tu material</strong>
-                                        <p class="text-muted small mb-0">Al completarse, la solicitud queda marcada como recogida.</p>
+                                        <p class="text-muted small mb-0">Al completarse, la solicitud queda marcada como realizada.</p>
                                     </div>
                                 </div>
                                 <NavLink class="btn btn-outline-success w-100 mt-2" href="/mis-recogidas">Ver mis solicitudes</NavLink>
@@ -217,7 +217,7 @@
 
         if (AuthSession.UsuarioActual is null)
         {
-            Mensaje = "Debes iniciar sesión para solicitar una recogida.";
+            Mensaje = "Debes iniciar sesión para solicitar una recolección.";
             return;
         }
 
@@ -255,13 +255,13 @@
 
         Guardando = false;
         EsExito = true;
-        Mensaje = "Tu solicitud de recogida fue enviada. Te avisaremos cuando un centro de recolección la agende.";
+        Mensaje = "Tu solicitud de recolección fue enviada. Te avisaremos cuando un centro de recolección la agende.";
         Formulario = new SolicitudForm { TipoMaterial = Formulario.TipoMaterial };
     }
 
     private class SolicitudForm
     {
-        [Required(ErrorMessage = "Ingresa la dirección de recogida.")]
+        [Required(ErrorMessage = "Ingresa la dirección de la recolección.")]
         [MaxLength(255, ErrorMessage = "La dirección no puede superar 255 caracteres.")]
         public string Direccion { get; set; } = string.Empty;
 
