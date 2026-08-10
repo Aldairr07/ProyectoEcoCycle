@@ -12,310 +12,276 @@
 
 <PageTitle>Administración de Usuarios</PageTitle>
 
-<h3 class="mb-4">
-    Administración de Usuarios
-</h3>
+<div class="container-fluid py-4">
 
-<div class="card shadow">
+    <div class="eco-hero mb-4">
+        <div>
+            <span class="badge bg-light text-success mb-2">Panel administrativo</span>
+            <h1 class="fw-bold mb-1">Administración de usuarios</h1>
+            <p class="mb-0">Consulta, edita roles, puntos y credenciales de las cuentas registradas en EcoCycle.</p>
+        </div>
+        <div class="eco-hero-icon">👥</div>
+    </div>
 
-    <div class="card-header bg-success text-white">
-
-        <div class="row">
-
-            <div class="col-md-6">
-
-                <input class="form-control"
-                       placeholder="Buscar por nombre o correo..."
-                       @bind="TextoBusqueda"
-                       @bind:event="oninput" />
-
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card">
+                <span class="kpi-icon">👥</span>
+                <div>
+                    <p>Total de usuarios</p>
+                    <h3 class="fw-bold">@usuarios.Count</h3>
+                </div>
             </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card kpi-danger">
+                <span class="kpi-icon">👑</span>
+                <div>
+                    <p>Administradores</p>
+                    <h3 class="fw-bold">@usuarios.Count(u => u.Rol == UsuarioRoles.Administrador)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card kpi-success">
+                <span class="kpi-icon">🚛</span>
+                <div>
+                    <p>Recolectores</p>
+                    <h3 class="fw-bold">@usuarios.Count(u => u.Rol == UsuarioRoles.Recolector)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card kpi-primary">
+                <span class="kpi-icon">🙋</span>
+                <div>
+                    <p>Usuarios estándar</p>
+                    <h3 class="fw-bold">@usuarios.Count(u => u.Rol == UsuarioRoles.Usuario)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <div class="eco-card mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-7">
+                <label class="form-label fw-semibold">Buscar usuario</label>
+                <div class="input-group admin-search-group">
+                    <span class="input-group-text">🔍</span>
+                    <input class="form-control"
+                           placeholder="Buscar por nombre o correo..."
+                           @bind="TextoBusqueda"
+                           @bind:event="oninput" />
+                </div>
+            </div>
+            <div class="col-md-5 text-md-end">
+                <span class="text-muted">
+                    Mostrando <strong class="text-success">@usuariosFiltrados.Count</strong> de @usuarios.Count usuario(s)
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-table-card mb-4">
+
+        <div class="card-header-eco">
+            <h5 class="mb-0">📋 Usuarios registrados</h5>
+            <span class="badge bg-white text-success">@usuariosFiltrados.Count resultado(s)</span>
         </div>
 
-    </div>
-    <div class="mb-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 admin-table">
 
-        <strong>Total de usuarios:</strong>
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Correo</th>
+                        <th>Rol</th>
+                        <th>Puntos</th>
+                        <th class="text-end" style="width:290px">Acciones</th>
+                    </tr>
+                </thead>
 
-        @usuariosFiltrados.Count
+                <tbody>
+                    @if (usuariosFiltrados.Any())
+                    {
+                        @foreach (var usuario in usuariosFiltrados)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-inicial">@Inicial(usuario.Nombre)</div>
+                                        <span class="fw-semibold">@usuario.Nombre</span>
+                                    </div>
+                                </td>
 
-    </div>
-    <div class="card-body">
+                                <td class="text-muted">@usuario.Correo</td>
 
-        <table class="table table-hover table-striped">
+                                <td>
+                                    @if (usuario.Rol == UsuarioRoles.Administrador)
+                                    {
+                                        <span class="badge-rol badge-rol-admin">👑 Administrador</span>
+                                    }
+                                    else if (usuario.Rol == UsuarioRoles.Recolector)
+                                    {
+                                        <span class="badge-rol badge-rol-recolector">🚛 Recolector</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-rol badge-rol-usuario">🙋 Usuario</span>
+                                    }
+                                </td>
 
-            <thead class="table-success">
+                                <td><span class="badge-puntos">⭐ @usuario.Puntos</span></td>
 
-                <tr>
-
-                    <th>Nombre</th>
-
-                    <th>Correo</th>
-
-                    <th>Rol</th>
-
-                    <th>Puntos</th>
-
-                    <th style="width:250px">
-                        Acciones
-                    </th>
-
-                </tr>
-
-            </thead>
-
-            <tbody>
-
-                @if (usuariosFiltrados.Any())
-                {
-                    @foreach (var usuario in usuariosFiltrados)
+                                <td class="text-end">
+                                    <button class="btn-admin-action btn-admin-edit" @onclick="(() => Editar(usuario))">
+                                        ✏️ Editar
+                                    </button>
+                                    <button class="btn-admin-action btn-admin-pass" @onclick="(() => CambiarPassword(usuario))">
+                                        🔑 Contraseña
+                                    </button>
+                                    <button class="btn-admin-action btn-admin-delete" @onclick="async () => await Eliminar(usuario)">
+                                        🗑️ Eliminar
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
                     {
                         <tr>
-
-                            <td>@usuario.Nombre</td>
-
-                            <td>@usuario.Correo</td>
-
-                            <td>
-                                @if (usuario.Rol == UsuarioRoles.Administrador)
-                                {
-                                    <span class="badge bg-danger">
-                                        Administrador
-                                    </span>
-                                }
-                                else if (usuario.Rol == UsuarioRoles.Recolector)
-                                {
-                                    <span class="badge bg-success">
-                                        Recolector
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-primary">
-                                        Usuario
-                                    </span>
-                                }
+                            <td colspan="5">
+                                <div class="text-center py-5">
+                                    <div class="empty-icon">🔍</div>
+                                    <h6 class="mt-2 mb-1">No se encontraron usuarios</h6>
+                                    <p class="text-muted mb-0">Prueba con otro nombre o correo.</p>
+                                </div>
                             </td>
-
-                            <td>@usuario.Puntos</td>
-
-                            <td>
-
-                                <button class="btn btn-warning btn-sm me-2"
-                                        @onclick="(() => Editar(usuario))">
-
-                                    <i class="bi bi-pencil-square"></i>
-
-                                    Editar
-
-                                </button>
-
-                                <button class="btn btn-secondary btn-sm me-2"
-                                        @onclick="(() => CambiarPassword(usuario))">
-
-                                    <i class="bi bi-key-fill"></i>
-
-                                    Contraseña
-
-                                </button>       
-                                
-                                <button class="btn btn-danger btn-sm"
-                                        @onclick="async () => await Eliminar(usuario)">
-
-                                    <i class="bi bi-trash-fill"></i>
-
-                                    Eliminar
-
-                                </button>
-                            </td>
-
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
+                </tbody>
 
-                        <td colspan="5" class="text-center">
-
-                            No se encontraron usuarios.
-
-                        </td>
-
-                    </tr>
-                }
-
-            </tbody>
-
-        </table>
-
+            </table>
+        </div>
     </div>
+
     @if (mostrarFormulario)
     {
-        <div class="card shadow mt-4">
+        <div class="admin-form-card mb-4">
 
-            <div class="card-header bg-warning">
-
-                <h5>Editar Usuario</h5>
-
+            <div class="card-header-eco">
+                <h5 class="mb-0">✏️ Editar usuario</h5>
             </div>
 
-            <div class="card-body">
+            <div class="card-body-eco">
 
                 @if (!string.IsNullOrWhiteSpace(mensaje))
                 {
-                    <div class="alert @(esExito ? "alert-success" : "alert-danger")">
-
+                    <div class="alert @(esExito ? "alert-success" : "alert-danger") border-0 shadow-sm">
                         @mensaje
-
                     </div>
                 }
 
-                <EditForm Model="usuarioEditar"
-                          OnValidSubmit="GuardarCambios">
+                <EditForm Model="usuarioEditar" OnValidSubmit="GuardarCambios">
 
                     <DataAnnotationsValidator />
-
                     <ValidationSummary />
 
-                    <div class="row">
-
-                        <div class="col-md-6 mb-3">
-
-                            <label>Nombre</label>
-
-                            <InputText class="form-control"
-                                       @bind-Value="usuarioEditar.Nombre" />
-
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Nombre</label>
+                            <InputText class="form-control" @bind-Value="usuarioEditar.Nombre" />
                         </div>
 
-                        <div class="col-md-6 mb-3">
-
-                            <label>Correo</label>
-
-                            <InputText class="form-control"
-                                       @bind-Value="usuarioEditar.Correo" />
-
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Correo</label>
+                            <InputText class="form-control" @bind-Value="usuarioEditar.Correo" />
                         </div>
 
-                        <div class="col-md-6 mb-3">
-
-                            <label>Rol</label>
-
-                            <InputSelect class="form-select"
-                                         @bind-Value="usuarioEditar.Rol">
-
-                                <option value="@UsuarioRoles.Usuario">
-
-                                    Usuario
-
-                                </option>
-
-                                <option value="@UsuarioRoles.Administrador">
-
-                                    Administrador
-
-                                </option>
-                                <option value="@UsuarioRoles.Recolector">
-
-                                    Recolector
-
-                                </option>
-
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Rol</label>
+                            <InputSelect class="form-select" @bind-Value="usuarioEditar.Rol">
+                                <option value="@UsuarioRoles.Usuario">Usuario</option>
+                                <option value="@UsuarioRoles.Administrador">Administrador</option>
+                                <option value="@UsuarioRoles.Recolector">Recolector</option>
                             </InputSelect>
-
                         </div>
 
-                        <div class="col-md-6 mb-3">
-
-                            <label>Puntos</label>
-
-                            <InputNumber class="form-control"
-                                         @bind-Value="usuarioEditar.Puntos" />
-
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Puntos</label>
+                            <InputNumber class="form-control" @bind-Value="usuarioEditar.Puntos" />
                         </div>
-
                     </div>
 
-                    <button class="btn btn-success me-2">
-
-                        Guardar
-
-                    </button>
-
-                    <button class="btn btn-secondary"
-                            type="button"
-                            @onclick="Cancelar">
-
-                        Cancelar
-
-                    </button>
+                    <div class="mt-4">
+                        <button class="btn btn-success rounded-pill px-4 me-2 fw-semibold">
+                            Guardar cambios
+                        </button>
+                        <button class="btn btn-outline-secondary rounded-pill px-4 fw-semibold"
+                                type="button"
+                                @onclick="Cancelar">
+                            Cancelar
+                        </button>
+                    </div>
 
                 </EditForm>
-
             </div>
-
         </div>
     }
 
     @if (mostrarPassword)
     {
-        <div class="card shadow mt-4">
+        <div class="admin-form-card mb-4">
 
-            <div class="card-header bg-secondary text-white">
-
-                <h5>Cambiar contraseña</h5>
-
+            <div class="card-header-eco card-header-eco-dark">
+                <h5 class="mb-0">🔑 Cambiar contraseña</h5>
             </div>
 
-            <div class="card-body">
+            <div class="card-body-eco">
 
-                <EditForm Model="passwordModel"
-                          OnValidSubmit="GuardarPassword">
+                @if (!string.IsNullOrWhiteSpace(mensaje))
+                {
+                    <div class="alert @(esExito ? "alert-success" : "alert-danger") border-0 shadow-sm">
+                        @mensaje
+                    </div>
+                }
+
+                <EditForm Model="passwordModel" OnValidSubmit="GuardarPassword">
 
                     <DataAnnotationsValidator />
-
                     <ValidationSummary />
 
-                    <div class="mb-3">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Nueva contraseña</label>
+                            <InputText type="password" class="form-control" @bind-Value="passwordModel.NuevaPassword" />
+                        </div>
 
-                        <label>Nueva contraseña</label>
-
-                        <InputText type="password"
-                                   class="form-control"
-                                   @bind-Value="passwordModel.NuevaPassword" />
-
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Confirmar contraseña</label>
+                            <InputText type="password" class="form-control" @bind-Value="passwordModel.ConfirmarPassword" />
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-
-                        <label>Confirmar contraseña</label>
-
-                        <InputText type="password"
-                                   class="form-control"
-                                   @bind-Value="passwordModel.ConfirmarPassword" />
-
+                    <div class="mt-4">
+                        <button class="btn btn-success rounded-pill px-4 me-2 fw-semibold">
+                            Guardar
+                        </button>
+                        <button class="btn btn-outline-secondary rounded-pill px-4 fw-semibold"
+                                type="button"
+                                @onclick="CancelarPassword">
+                            Cancelar
+                        </button>
                     </div>
-
-                    <button class="btn btn-success me-2">
-
-                        Guardar
-
-                    </button>
-
-                    <button class="btn btn-secondary"
-                            type="button"
-                            @onclick="CancelarPassword">
-
-                        Cancelar
-
-                    </button>
 
                 </EditForm>
-
             </div>
-
         </div>
     }
 </div>
+
+@code {
+    private static string Inicial(string nombre) =>
+        string.IsNullOrWhiteSpace(nombre) ? "?" : nombre.Trim()[0].ToString().ToUpper();
+}

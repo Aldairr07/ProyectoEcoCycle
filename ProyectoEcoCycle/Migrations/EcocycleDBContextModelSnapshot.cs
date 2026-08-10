@@ -214,6 +214,113 @@ namespace ProyectoEcoCycle.Migrations
                     b.ToTable("Recompensa", (string)null);
                 });
 
+            modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.SolicitudRecogida", b =>
+                {
+                    b.Property<int>("IdSolicitud")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdSolicitud"));
+
+                    b.Property<string>("ComentarioRecolector")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("Direccion")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Pendiente");
+
+                    b.Property<DateTime?>("FechaCompletada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<DateTime?>("FechaHoraAgendada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaHoraSolicitada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("IdRecolectorAsignado")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observaciones")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasDefaultValue("");
+
+                    b.Property<double>("PesoKg")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0.0);
+
+                    b.Property<int>("PuntosOtorgados")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("TipoMaterial")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("IdSolicitud")
+                        .HasName("pk_solicitud_recogida");
+
+                    b.HasIndex("IdUsuario");
+
+                    b.ToTable("SolicitudRecogida", (string)null);
+                });
+
+            modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.TarifaMaterial", b =>
+                {
+                    b.Property<int>("IdTarifa")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdTarifa"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("PuntosPorKg")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("IdTarifa")
+                        .HasName("pk_tarifa_material");
+
+                    b.HasIndex("Tipo")
+                        .IsUnique();
+
+                    b.ToTable("TarifaMaterial", (string)null);
+                });
+
             modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.Usuario", b =>
                 {
                     b.Property<int>("IdUsuario")
@@ -241,10 +348,33 @@ namespace ProyectoEcoCycle.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int?>("IdPuntoFavorito")
+                        .HasColumnType("int");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("NotificarAprobadas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotificarRechazadas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotificarRecompensas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotificarSistema")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("Puntos")
                         .ValueGeneratedOnAdd()
@@ -321,6 +451,16 @@ namespace ProyectoEcoCycle.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_punto_empresa");
+                });
+
+            modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.SolicitudRecogida", b =>
+                {
+                    b.HasOne("ProyectoEcoCycle.Shared.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_solicitudrecogida_usuario");
                 });
 
             modelBuilder.Entity("ProyectoEcoCycle.Shared.Domain.UsuarioRecompensa", b =>

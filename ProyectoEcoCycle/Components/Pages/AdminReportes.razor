@@ -1,0 +1,550 @@
+﻿@page "/admin/reportes"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+@inject IJSRuntime JS
+
+<PageTitle>Reportes</PageTitle>
+
+<div class="container-fluid py-4 admin-reportes">
+
+    @if (!AuthSession.EstaAutenticado)
+    {
+        <div class="alert alert-warning shadow-sm border-0">
+            Debes iniciar sesión con una cuenta administradora.
+            <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+        </div>
+    }
+    else if (!AuthSession.EsAdministrador)
+    {
+        <div class="alert alert-danger shadow-sm border-0">
+            Acceso denegado. Solo un administrador puede ver los reportes.
+        </div>
+    }
+    else
+    {
+        <div class="reportes-hero mb-4">
+            <div>
+                <span class="badge bg-light text-success mb-2">Panel administrativo</span>
+                <h1 class="fw-bold mb-1">Reportes de EcoCycle</h1>
+                <p class="mb-0">Estadísticas de reciclaje, donaciones y recompensas de la plataforma.</p>
+            </div>
+            <div class="reportes-hero-icon">📈</div>
+        </div>
+
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-body">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Desde</label>
+                        <input type="date" class="form-control" @bind="FechaDesde" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Hasta</label>
+                        <input type="date" class="form-control" @bind="FechaHasta" />
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button class="btn btn-success" @onclick="AplicarFiltroAsync" disabled="@Cargando">
+                            @(Cargando ? "Cargando..." : "Aplicar filtro")
+                        </button>
+                        <button class="btn btn-outline-secondary" @onclick="LimpiarFiltroAsync" disabled="@Cargando">
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(MensajeError))
+                {
+                    <div class="alert alert-danger mt-3 mb-0 py-2">@MensajeError</div>
+                }
+            </div>
+        </div>
+
+        @if (Cargando)
+        {
+            <div class="text-center py-5"><div class="spinner-border text-success"></div><p class="text-muted mt-3">Generando reportes...</p></div>
+        }
+        else
+        {
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-lg">
+                    <div class="kpi-card">
+                        <span class="kpi-icon">⚖️</span>
+                        <div>
+                            <p class="mb-0">Kilos reciclados</p>
+                            <h3 class="fw-bold mb-0">@KilosReciclados.ToString("0.##")</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="kpi-card kpi-success">
+                        <span class="kpi-icon">✅</span>
+                        <div>
+                            <p class="mb-0">Donaciones aprobadas</p>
+                            <h3 class="fw-bold mb-0">@DonacionesAprobadas</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="kpi-card kpi-info">
+                        <span class="kpi-icon">⭐</span>
+                        <div>
+                            <p class="mb-0">Puntos otorgados</p>
+                            <h3 class="fw-bold mb-0">@PuntosOtorgados</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="kpi-card kpi-warning">
+                        <span class="kpi-icon">👥</span>
+                        <div>
+                            <p class="mb-0">Usuarios que donaron</p>
+                            <h3 class="fw-bold mb-0">@UsuariosQueDonaron</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="kpi-card">
+                        <span class="kpi-icon">🎁</span>
+                        <div>
+                            <p class="mb-0">Recompensas canjeadas</p>
+                            <h3 class="fw-bold mb-0">@RecompensasCanjeadasTotal</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">Estado de las donaciones</h5>
+                            @if (SinDatosEstado)
+                            {
+                                <p class="text-muted mb-0">No hay donaciones registradas en este periodo.</p>
+                            }
+                            else
+                            {
+                                <div class="chart-box"><canvas id="chartEstadoDonaciones"></canvas></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">Kilos reciclados por material</h5>
+                            @if (SinDatosMaterial)
+                            {
+                                <p class="text-muted mb-0">No hay donaciones aprobadas en este periodo.</p>
+                            }
+                            else
+                            {
+                                <div class="chart-box"><canvas id="chartMaterial"></canvas></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">Estados con más donaciones aprobadas</h5>
+                            @if (SinDatosGeo)
+                            {
+                                <p class="text-muted mb-0">Aún no hay donaciones con punto de recolección asignado.</p>
+                            }
+                            else
+                            {
+                                <div class="chart-box"><canvas id="chartEstadosGeo"></canvas></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">Tendencia de puntos otorgados</h5>
+                            @if (SinDatosTendencia)
+                            {
+                                <p class="text-muted mb-0">No hay suficiente historial para mostrar una tendencia.</p>
+                            }
+                            else
+                            {
+                                <div class="chart-box"><canvas id="chartTendencia"></canvas></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">🏆 Top donadores</h5>
+                            @if (!TopDonadores.Any())
+                            {
+                                <p class="text-muted mb-0">Aún no hay donaciones aprobadas.</p>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="table align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Usuario</th>
+                                                <th class="text-end">Puntos</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{
+                                                int puesto = 1;
+                                            }
+                                            @foreach (var item in TopDonadores)
+                                            {
+                                                <tr>
+                                                    <td>@MedallaOrdinal(puesto)</td>
+                                                    <td>@item.Nombre</td>
+                                                    <td class="text-end"><strong class="text-success">@item.Puntos</strong></td>
+                                                </tr>
+                                                puesto++;
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">🎁 Recompensas más canjeadas</h5>
+                            @if (!TopRecompensas.Any())
+                            {
+                                <p class="text-muted mb-0">Aún no se han canjeado recompensas.</p>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="table align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Recompensa</th>
+                                                <th class="text-end">Canjes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{
+                                                int puestoR = 1;
+                                            }
+                                            @foreach (var item in TopRecompensas)
+                                            {
+                                                <tr>
+                                                    <td>@MedallaOrdinal(puestoR)</td>
+                                                    <td>@item.Nombre</td>
+                                                    <td class="text-end"><strong class="text-success">@item.Canjes</strong></td>
+                                                </tr>
+                                                puestoR++;
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    .reportes-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        background: linear-gradient(135deg, #198754, #0dcaf0);
+        color: white;
+        border-radius: 24px;
+        padding: 1.75rem;
+        box-shadow: 0 10px 30px rgba(25,135,84,.2);
+    }
+
+    .reportes-hero-icon {
+        font-size: 3rem;
+    }
+
+    .kpi-card {
+        background: white;
+        border-radius: 18px;
+        padding: 1.1rem;
+        box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        display: flex;
+        align-items: center;
+        gap: .85rem;
+        height: 100%;
+        border-left: 4px solid #198754;
+    }
+
+        .kpi-card p {
+            color: #6c757d;
+            font-size: .8rem;
+        }
+
+        .kpi-card h3 {
+            color: #198754;
+            font-size: 1.6rem;
+        }
+
+    .kpi-icon {
+        font-size: 1.6rem;
+    }
+
+    .kpi-warning {
+        border-left-color: #ffc107;
+    }
+
+        .kpi-warning h3 {
+            color: #b88700;
+        }
+
+    .kpi-success {
+        border-left-color: #198754;
+    }
+
+    .kpi-info {
+        border-left-color: #0dcaf0;
+    }
+
+        .kpi-info h3 {
+            color: #0b8394;
+        }
+
+    .chart-box {
+        position: relative;
+        height: 280px;
+    }
+
+    @@media (max-width: 768px) {
+        .reportes-hero {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+@code {
+    private bool Cargando { get; set; } = true;
+    private string MensajeError { get; set; } = string.Empty;
+
+    private DateTime? FechaDesde { get; set; }
+    private DateTime? FechaHasta { get; set; }
+
+    private double KilosReciclados { get; set; }
+    private int DonacionesAprobadas { get; set; }
+    private int PuntosOtorgados { get; set; }
+    private int UsuariosQueDonaron { get; set; }
+    private int RecompensasCanjeadasTotal { get; set; }
+
+    private bool SinDatosEstado { get; set; } = true;
+    private bool SinDatosMaterial { get; set; } = true;
+    private bool SinDatosGeo { get; set; } = true;
+    private bool SinDatosTendencia { get; set; } = true;
+
+    private List<DonadorResumen> TopDonadores { get; set; } = new();
+    private List<RecompensaResumen> TopRecompensas { get; set; } = new();
+
+    private object? DatosGraficas { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthSession.EsAdministrador)
+        {
+            await CargarReportesAsync();
+        }
+        else
+        {
+            Cargando = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Cargando && DatosGraficas is not null)
+        {
+            await JS.InvokeVoidAsync("renderReportCharts", DatosGraficas);
+            DatosGraficas = null; // evita re-dibujar en cada render sin cambios
+        }
+    }
+
+    private async Task AplicarFiltroAsync()
+    {
+        MensajeError = string.Empty;
+
+        if (FechaDesde is not null && FechaHasta is not null && FechaDesde > FechaHasta)
+        {
+            MensajeError = "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.";
+            return;
+        }
+
+        await CargarReportesAsync();
+    }
+
+    private async Task LimpiarFiltroAsync()
+    {
+        FechaDesde = null;
+        FechaHasta = null;
+        MensajeError = string.Empty;
+        await CargarReportesAsync();
+    }
+
+    private async Task CargarReportesAsync()
+    {
+        Cargando = true;
+        StateHasChanged();
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var desde = FechaDesde ?? DateTime.MinValue;
+        var hasta = FechaHasta?.Date.AddDays(1).AddTicks(-1) ?? DateTime.MaxValue;
+
+        var entregasEnRango = db.Entregas.AsNoTracking()
+            .Where(e => e.Fecha >= desde && e.Fecha <= hasta);
+
+        var entregasAprobadas = entregasEnRango.Where(e => e.Estado == EntregaEstados.Aprobada);
+
+        // --- KPIs ---
+        KilosReciclados = await (
+            from e in entregasAprobadas
+            join m in db.MaterialesReciclables.AsNoTracking() on e.IdMaterial equals m.IdMaterial
+            select (double?)m.Peso).SumAsync() ?? 0;
+
+        DonacionesAprobadas = await entregasAprobadas.CountAsync();
+        PuntosOtorgados = await entregasAprobadas.SumAsync(e => (int?)e.PuntosCalculados) ?? 0;
+        UsuariosQueDonaron = await entregasAprobadas.Select(e => e.IdUsuario).Distinct().CountAsync();
+
+        RecompensasCanjeadasTotal = await db.UsuariosRecompensas.AsNoTracking()
+            .CountAsync(c => c.FechaCanje >= desde && c.FechaCanje <= hasta);
+
+        // --- Gráfica: estados de las donaciones ---
+        var estadoGrupos = await entregasEnRango
+            .GroupBy(e => e.Estado)
+            .Select(g => new { Estado = g.Key, Cantidad = g.Count() })
+            .ToListAsync();
+
+        var estadoLabels = new[] { EntregaEstados.Pendiente, EntregaEstados.Aprobada, EntregaEstados.Rechazada };
+        var estadoValores = estadoLabels
+            .Select(estado => estadoGrupos.FirstOrDefault(g => g.Estado == estado)?.Cantidad ?? 0)
+            .ToArray();
+        SinDatosEstado = estadoValores.Sum() == 0;
+
+        // --- Gráfica: kilos por material ---
+        var materialGrupos = await (
+            from e in entregasAprobadas
+            join m in db.MaterialesReciclables.AsNoTracking() on e.IdMaterial equals m.IdMaterial
+            group m by m.Tipo into g
+            select new { Tipo = g.Key, Kilos = g.Sum(x => x.Peso) })
+            .OrderByDescending(g => g.Kilos)
+            .ToListAsync();
+        SinDatosMaterial = !materialGrupos.Any();
+
+        // --- Gráfica: top estados geográficos ---
+        var geoGrupos = await (
+            from e in entregasAprobadas
+            join p in db.PuntosRecoleccion.AsNoTracking() on e.IdPunto equals p.IdPunto
+            group p by p.Estado into g
+            select new { Estado = g.Key, Cantidad = g.Count() })
+            .OrderByDescending(g => g.Cantidad)
+            .Take(5)
+            .ToListAsync();
+        SinDatosGeo = !geoGrupos.Any();
+
+        // --- Gráfica: tendencia mensual (últimos 6 meses dentro del rango) ---
+        var hoy = DateTime.Now;
+        var inicioTendencia = FechaDesde ?? hoy.AddMonths(-5);
+        var mesesTendencia = Enumerable.Range(0, 6)
+            .Select(i => new DateTime(inicioTendencia.Year, inicioTendencia.Month, 1).AddMonths(i))
+            .Where(m => m <= hoy)
+            .ToList();
+
+        var tendenciaGrupos = await entregasAprobadas
+            .GroupBy(e => new { e.Fecha.Year, e.Fecha.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Puntos = g.Sum(e => e.PuntosCalculados) })
+            .ToListAsync();
+
+        var tendenciaLabels = mesesTendencia.Select(m => m.ToString("MMM yyyy")).ToArray();
+        var tendenciaValores = mesesTendencia
+            .Select(m => tendenciaGrupos.FirstOrDefault(g => g.Year == m.Year && g.Month == m.Month)?.Puntos ?? 0)
+            .ToArray();
+        SinDatosTendencia = tendenciaValores.Sum() == 0;
+
+        // --- Top donadores ---
+        TopDonadores = await (
+            from e in entregasAprobadas
+            join u in db.Usuarios.AsNoTracking() on e.IdUsuario equals u.IdUsuario
+            group e by new { u.IdUsuario, u.Nombre } into g
+            select new DonadorResumen { Nombre = g.Key.Nombre, Puntos = g.Sum(x => x.PuntosCalculados) })
+            .OrderByDescending(g => g.Puntos)
+            .Take(5)
+            .ToListAsync();
+
+        // --- Top recompensas canjeadas ---
+        TopRecompensas = await (
+            from c in db.UsuariosRecompensas.AsNoTracking()
+            where c.FechaCanje >= desde && c.FechaCanje <= hasta
+            join r in db.Recompensas.AsNoTracking() on c.IdRecompensa equals r.IdRecompensa
+            group r by new { r.IdRecompensa, r.Nombre, r.Descripcion } into g
+            select new RecompensaResumen
+            {
+                Nombre = string.IsNullOrWhiteSpace(g.Key.Nombre) ? g.Key.Descripcion : g.Key.Nombre,
+                Canjes = g.Count()
+            })
+            .OrderByDescending(g => g.Canjes)
+            .Take(5)
+            .ToListAsync();
+
+        DatosGraficas = new
+        {
+            estadoLabels = new[] { "Pendientes", "Aprobadas", "Rechazadas" },
+            estadoValores,
+            materialLabels = materialGrupos.Select(g => g.Tipo).ToArray(),
+            materialValores = materialGrupos.Select(g => Math.Round(g.Kilos, 2)).ToArray(),
+            geoLabels = geoGrupos.Select(g => g.Estado).ToArray(),
+            geoValores = geoGrupos.Select(g => g.Cantidad).ToArray(),
+            tendenciaLabels,
+            tendenciaValores
+        };
+
+        Cargando = false;
+    }
+
+    private static string MedallaOrdinal(int puesto) => puesto switch
+    {
+        1 => "🥇",
+        2 => "🥈",
+        3 => "🥉",
+        _ => puesto.ToString()
+    };
+
+    private class DonadorResumen
+    {
+        public string Nombre { get; set; } = string.Empty;
+        public int Puntos { get; set; }
+    }
+
+    private class RecompensaResumen
+    {
+        public string Nombre { get; set; } = string.Empty;
+        public int Canjes { get; set; }
+    }
+}

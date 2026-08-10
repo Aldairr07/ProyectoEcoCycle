@@ -6,63 +6,201 @@
 @using ProyectoEcoCycle.Shared.Domain
 @inject IDbContextFactory<EcocycleDBContext> DbFactory
 @inject AuthSessionService AuthSession
+@inject IJSRuntime JS
 
 <PageTitle>Mis puntos</PageTitle>
 
 <div class="container py-4">
-    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
-        <div class="card-body p-4 p-md-5">
-            @if (!AuthSession.EstaAutenticado)
-            {
+    @if (!AuthSession.EstaAutenticado)
+    {
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4 p-md-5">
                 <div class="alert alert-warning mb-0">
                     Debes iniciar sesión para consultar tus puntos.
                     <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
                 </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="mis-puntos-hero mb-4 eh-reveal">
+            <div class="row align-items-center g-4">
+                <div class="col-md-5 text-center">
+                    <div class="points-circle mx-auto">
+                        <span>Puntos</span>
+                        <strong>@PuntosActuales</strong>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <span class="badge bg-light text-success mb-2">Cuenta EcoCycle</span>
+                    <h1 class="fw-bold text-white">Mis puntos acumulados</h1>
+                    <p class="text-white-50">Tus puntos se agregan cuando un administrador aprueba tus donaciones de material reciclable.</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <NavLink class="btn eh-btn-light-local" href="/donar">Donar material</NavLink>
+                        <NavLink class="btn mp-btn-outline" href="/mis-donaciones">Ver donaciones</NavLink>
+                        <NavLink class="btn mp-btn-outline" href="/recompensas">Ver recompensas</NavLink>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4 eh-reveal">
+                <div class="stat-card">
+                    <span>⚖️ Kilos donados (aprobados)</span>
+                    <strong>@KilosDonados.ToString("0.##")</strong>
+                </div>
+            </div>
+            <div class="col-md-4 eh-reveal">
+                <div class="stat-card">
+                    <span>✅ Donaciones aprobadas</span>
+                    <strong>@DonacionesAprobadas</strong>
+                </div>
+            </div>
+            <div class="col-md-4 eh-reveal">
+                <div class="stat-card">
+                    <span>⏳ Donaciones pendientes</span>
+                    <strong>@DonacionesPendientes</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="eco-card eh-reveal">
+            <h5 class="fw-bold mb-3">🎯 Tu próxima recompensa</h5>
+
+            @if (ProximaRecompensa is null)
+            {
+                <p class="text-muted mb-0">
+                    @(PuntosActuales > 0
+                        ? "¡Ya puedes canjear todas las recompensas activas disponibles!"
+                        : "Aún no hay recompensas activas registradas. Sigue donando para acumular puntos.")
+                </p>
             }
             else
             {
-                <div class="row align-items-center g-4">
-                    <div class="col-md-5 text-center">
-                        <div class="points-circle mx-auto">
-                            <span>Puntos</span>
-                            <strong>@PuntosActuales</strong>
-                        </div>
-                    </div>
-                    <div class="col-md-7">
-                        <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Cuenta EcoCycle</span>
-                        <h1 class="fw-bold">Mis puntos acumulados</h1>
-                        <p class="text-muted">Tus puntos se agregan cuando un administrador aprueba tus donaciones de material reciclable.</p>
-                        <div class="d-flex gap-2 flex-wrap">
-                            <NavLink class="btn btn-success" href="/donar">Donar material</NavLink>
-                            <NavLink class="btn btn-outline-success" href="/mis-donaciones">Ver donaciones</NavLink>
-                            <NavLink class="btn btn-outline-secondary" href="/recompensas">Ver recompensas</NavLink>
-                        </div>
-                    </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="fw-semibold">@ProximaRecompensa.Descripcion</span>
+                    <span class="text-muted">@PuntosActuales / @ProximaRecompensa.PuntosNecesarios pts</span>
                 </div>
+                <div class="mp-progress">
+                    <div class="mp-progress-fill" style="width:@ProgresoPorcentaje%"></div>
+                </div>
+                <p class="text-muted small mt-2 mb-0">
+                    Te faltan <strong>@Math.Max(0, ProximaRecompensa.PuntosNecesarios - PuntosActuales)</strong> puntos para poder canjearla.
+                </p>
             }
         </div>
-    </div>
+    }
 </div>
 
 <style>
+    .mis-puntos-hero {
+        background: linear-gradient(135deg, #14532d, #198754 55%, #20c997);
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(25,135,84,.22);
+    }
+
     .points-circle {
-        width: 220px;
-        height: 220px;
+        width: 200px;
+        height: 200px;
         border-radius: 50%;
-        background: #e8f5ee;
-        color: #198754;
+        background: rgba(255,255,255,.12);
+        color: white;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        border: 12px solid #c9ebd8;
+        border: 10px solid rgba(255,255,255,.25);
     }
-    .points-circle span { font-size: 1rem; color: #6c757d; }
-    .points-circle strong { font-size: 4rem; line-height: 1; }
+
+        .points-circle span {
+            font-size: .95rem;
+            opacity: .85;
+        }
+
+        .points-circle strong {
+            font-size: 3.4rem;
+            line-height: 1;
+            font-weight: 800;
+        }
+
+    .eh-btn-light-local {
+        background: white;
+        color: #198754 !important;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: .6rem 1.4rem;
+        border: none;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+        .eh-btn-light-local:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(0,0,0,.18);
+        }
+
+    .mp-btn-outline {
+        background: transparent;
+        color: white !important;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: .6rem 1.4rem;
+        border: 2px solid rgba(255,255,255,.6);
+        transition: background .15s ease, transform .15s ease;
+    }
+
+        .mp-btn-outline:hover {
+            background: rgba(255,255,255,.15);
+            transform: translateY(-3px);
+        }
+
+    .stat-card {
+        background: white;
+        border-radius: 18px;
+        padding: 1.25rem;
+        box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(25,135,84,.15);
+        }
+
+        .stat-card span {
+            display: block;
+            color: #6c757d;
+        }
+
+        .stat-card strong {
+            font-size: 2rem;
+            color: #198754;
+        }
+
+    .mp-progress {
+        background: #e9ecef;
+        border-radius: 999px;
+        height: 12px;
+        overflow: hidden;
+    }
+
+    .mp-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #198754, #20c997);
+        border-radius: 999px;
+        transition: width .6s ease;
+    }
 </style>
 
 @code {
     private int PuntosActuales { get; set; }
+    private double KilosDonados { get; set; }
+    private int DonacionesAprobadas { get; set; }
+    private int DonacionesPendientes { get; set; }
+    private Recompensa? ProximaRecompensa { get; set; }
+    private double ProgresoPorcentaje { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -72,7 +210,38 @@
         }
 
         await using var db = await DbFactory.CreateDbContextAsync();
+
         var usuario = await db.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == AuthSession.UsuarioActual.IdUsuario);
         PuntosActuales = usuario?.Puntos ?? AuthSession.UsuarioActual.Puntos;
+
+        var entregas = db.Entregas.AsNoTracking().Where(e => e.IdUsuario == AuthSession.UsuarioActual.IdUsuario);
+
+        DonacionesAprobadas = await entregas.CountAsync(e => e.Estado == EntregaEstados.Aprobada);
+        DonacionesPendientes = await entregas.CountAsync(e => e.Estado == EntregaEstados.Pendiente);
+
+        KilosDonados = await (
+            from e in entregas
+            where e.Estado == EntregaEstados.Aprobada
+            join m in db.MaterialesReciclables.AsNoTracking() on e.IdMaterial equals m.IdMaterial
+            select (double?)m.Peso).SumAsync() ?? 0;
+
+        ProximaRecompensa = await db.Recompensas.AsNoTracking()
+            .Where(r => r.Activa && r.PuntosNecesarios > PuntosActuales)
+            .OrderBy(r => r.PuntosNecesarios)
+            .FirstOrDefaultAsync();
+
+        if (ProximaRecompensa is not null && ProximaRecompensa.PuntosNecesarios > 0)
+        {
+            ProgresoPorcentaje = Math.Min(100, Math.Round((double)PuntosActuales / ProximaRecompensa.PuntosNecesarios * 100, 1));
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AuthSession.EstaAutenticado)
+        {
+            await JS.InvokeVoidAsync("ecInitCounters");
+            await JS.InvokeVoidAsync("ecInitScrollReveal");
+        }
     }
 }

@@ -1,0 +1,346 @@
+﻿@page "/admin/dashboard"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ProyectoEcoCycle.Components.Data
+@using ProyectoEcoCycle.Services
+@using ProyectoEcoCycle.Shared.Domain
+@inject IDbContextFactory<EcocycleDBContext> DbFactory
+@inject AuthSessionService AuthSession
+
+<PageTitle>Panel de administración</PageTitle>
+
+<div class="container-fluid py-4 admin-dashboard">
+
+    @if (!AuthSession.EstaAutenticado)
+    {
+        <div class="alert alert-warning shadow-sm border-0">
+            Debes iniciar sesión con una cuenta administradora.
+            <NavLink class="btn btn-success btn-sm ms-2" href="/login">Ir al login</NavLink>
+        </div>
+    }
+    else if (!AuthSession.EsAdministrador)
+    {
+        <div class="alert alert-danger shadow-sm border-0">
+            Acceso denegado. Solo un administrador puede ver este panel.
+        </div>
+    }
+    else if (Cargando)
+    {
+        <div class="text-center py-5"><div class="spinner-border text-success"></div><p class="text-muted mt-3">Cargando panel...</p></div>
+    }
+    else
+    {
+        <div class="dashboard-hero mb-4">
+            <div>
+                <span class="badge bg-light text-success mb-2">Panel administrativo</span>
+                <h1 class="fw-bold mb-1">Hola, @(AuthSession.UsuarioActual?.Nombre) 👋</h1>
+                <p class="mb-0">Esta es la vista general de EcoCycle. Elige una sección para administrarla a detalle.</p>
+            </div>
+            <div class="dashboard-hero-icon">📊</div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card">
+                    <span class="kpi-icon">👥</span>
+                    <div>
+                        <p class="mb-0">Usuarios registrados</p>
+                        <h3 class="fw-bold mb-0">@TotalUsuarios</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-warning">
+                    <span class="kpi-icon">⏳</span>
+                    <div>
+                        <p class="mb-0">Donaciones pendientes</p>
+                        <h3 class="fw-bold mb-0">@DonacionesPendientes</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-success">
+                    <span class="kpi-icon">♻️</span>
+                    <div>
+                        <p class="mb-0">Puntos acreditados</p>
+                        <h3 class="fw-bold mb-0">@PuntosAcreditados</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-info">
+                    <span class="kpi-icon">🎁</span>
+                    <div>
+                        <p class="mb-0">Recompensas canjeadas</p>
+                        <h3 class="fw-bold mb-0">@RecompensasCanjeadas</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-warning">
+                    <span class="kpi-icon">🚚</span>
+                    <div>
+                        <p class="mb-0">Recogidas por agendar</p>
+                        <h3 class="fw-bold mb-0">@RecogidasPendientes</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h5 class="fw-bold mb-3">Secciones de administración</h5>
+        <div class="row g-4 mb-4">
+
+            <div class="col-md-6 col-xl-3">
+                <NavLink href="/admin/usuarios" class="section-card">
+                    <span class="section-icon bg-primary-subtle text-primary">👥</span>
+                    <h5 class="fw-bold mt-3 mb-1">Usuarios</h5>
+                    <p class="text-muted small mb-2">Consulta, edita roles y administra las cuentas registradas.</p>
+                    <span class="section-metric">@TotalUsuarios usuario(s)</span>
+                </NavLink>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <NavLink href="/admin/donaciones" class="section-card">
+                    <span class="section-icon bg-success-subtle text-success">📦</span>
+                    <h5 class="fw-bold mt-3 mb-1">Donaciones</h5>
+                    <p class="text-muted small mb-2">Aprueba, rechaza o corrige el peso de las entregas registradas.</p>
+                    <span class="section-metric">@DonacionesPendientes pendiente(s)</span>
+                </NavLink>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <NavLink href="/admin/recompensas" class="section-card">
+                    <span class="section-icon bg-warning-subtle text-warning">🎁</span>
+                    <h5 class="fw-bold mt-3 mb-1">Recompensas</h5>
+                    <p class="text-muted small mb-2">Administra el catálogo de cupones y su disponibilidad.</p>
+                    <span class="section-metric">@RecompensasActivas activa(s)</span>
+                </NavLink>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <NavLink href="/recolector/solicitudes" class="section-card">
+                    <span class="section-icon bg-success-subtle text-success">🚚</span>
+                    <h5 class="fw-bold mt-3 mb-1">Recogidas a domicilio</h5>
+                    <p class="text-muted small mb-2">Agenda, completa o cancela las solicitudes de recogida de los usuarios.</p>
+                    <span class="section-metric">@RecogidasPendientes pendiente(s)</span>
+                </NavLink>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <NavLink href="/admin/reportes" class="section-card">
+                    <span class="section-icon bg-info-subtle text-info">📈</span>
+                    <h5 class="fw-bold mt-3 mb-1">Reportes</h5>
+                    <p class="text-muted small mb-2">Visualiza estadísticas y tendencias de todo EcoCycle.</p>
+                    <span class="section-metric">Ver panel completo</span>
+                </NavLink>
+            </div>
+
+        </div>
+
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Últimas donaciones pendientes</h5>
+                    <NavLink href="/admin/donaciones" class="btn btn-outline-success btn-sm">Ver todas</NavLink>
+                </div>
+
+                @if (!UltimasPendientes.Any())
+                {
+                    <p class="text-muted mb-0">No hay donaciones pendientes por revisar. 🎉</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Usuario</th>
+                                    <th>Material</th>
+                                    <th>Puntos estimados</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var d in UltimasPendientes)
+                                {
+                                    <tr>
+                                        <td>@d.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@d.NombreUsuario</td>
+                                        <td>@d.TipoMaterial</td>
+                                        <td><strong class="text-success">@d.PuntosCalculados</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .dashboard-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        background: linear-gradient(135deg, #198754, #20c997);
+        color: white;
+        border-radius: 24px;
+        padding: 1.75rem;
+        box-shadow: 0 10px 30px rgba(25,135,84,.25);
+    }
+
+    .dashboard-hero-icon {
+        font-size: 3rem;
+    }
+
+    .kpi-card {
+        background: white;
+        border-radius: 18px;
+        padding: 1.1rem;
+        box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        display: flex;
+        align-items: center;
+        gap: .85rem;
+        height: 100%;
+        border-left: 4px solid #198754;
+    }
+
+        .kpi-card p {
+            color: #6c757d;
+            font-size: .85rem;
+        }
+
+        .kpi-card h3 {
+            color: #198754;
+        }
+
+    .kpi-icon {
+        font-size: 1.75rem;
+    }
+
+    .kpi-warning {
+        border-left-color: #ffc107;
+    }
+
+        .kpi-warning h3 {
+            color: #b88700;
+        }
+
+    .kpi-success {
+        border-left-color: #198754;
+    }
+
+    .kpi-info {
+        border-left-color: #0dcaf0;
+    }
+
+        .kpi-info h3 {
+            color: #0b8394;
+        }
+
+    .section-card {
+        display: block;
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        height: 100%;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        border: 1px solid transparent;
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+
+        .section-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(25,135,84,.15);
+            border-color: #198754;
+            color: inherit;
+        }
+
+    .section-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .section-metric {
+        display: inline-block;
+        font-size: .8rem;
+        font-weight: 600;
+        color: #198754;
+        background: #e8f5ee;
+        padding: .25rem .6rem;
+        border-radius: 999px;
+    }
+
+    @@media (max-width: 768px) {
+        .dashboard-hero {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+@code {
+    private bool Cargando { get; set; } = true;
+
+    private int TotalUsuarios { get; set; }
+    private int DonacionesPendientes { get; set; }
+    private int PuntosAcreditados { get; set; }
+    private int RecompensasCanjeadas { get; set; }
+    private int RecompensasActivas { get; set; }
+    private int RecogidasPendientes { get; set; }
+    private List<DonacionResumen> UltimasPendientes { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthSession.EsAdministrador)
+        {
+            Cargando = false;
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        TotalUsuarios = await db.Usuarios.CountAsync();
+        DonacionesPendientes = await db.Entregas.CountAsync(e => e.Estado == EntregaEstados.Pendiente);
+        PuntosAcreditados = await db.Entregas
+            .Where(e => e.Estado == EntregaEstados.Aprobada)
+            .SumAsync(e => (int?)e.PuntosCalculados) ?? 0;
+        RecompensasCanjeadas = await db.UsuariosRecompensas.CountAsync();
+        RecompensasActivas = await db.Recompensas.CountAsync(r => r.Activa);
+        RecogidasPendientes = await db.SolicitudesRecogida.CountAsync(s => s.Estado == SolicitudRecogidaEstados.Pendiente);
+
+        UltimasPendientes = await (
+            from entrega in db.Entregas.AsNoTracking()
+            join material in db.MaterialesReciclables.AsNoTracking() on entrega.IdMaterial equals material.IdMaterial
+            join usuario in db.Usuarios.AsNoTracking() on entrega.IdUsuario equals usuario.IdUsuario
+            where entrega.Estado == EntregaEstados.Pendiente
+            orderby entrega.Fecha descending
+            select new DonacionResumen
+            {
+                Fecha = entrega.Fecha,
+                NombreUsuario = usuario.Nombre,
+                TipoMaterial = material.Tipo,
+                PuntosCalculados = entrega.PuntosCalculados
+            }).Take(5).ToListAsync();
+
+        Cargando = false;
+    }
+
+    private class DonacionResumen
+    {
+        public DateTime Fecha { get; set; }
+        public string NombreUsuario { get; set; } = string.Empty;
+        public string TipoMaterial { get; set; } = string.Empty;
+        public int PuntosCalculados { get; set; }
+    }
+}

@@ -43,9 +43,13 @@ builder.Services.AddScoped<IMaterialReciclableRepository, MaterialReciclableRepo
 builder.Services.AddScoped<IMaterialReciclableDataService, MaterialReciclableDataService>();
 builder.Services.AddScoped<IEntregaRepository, EntregaRepository>();
 builder.Services.AddScoped<IEntregaDataService, EntregaDataService>();
+builder.Services.AddScoped<ISolicitudRecogidaRepository, SolicitudRecogidaRepository>();
+builder.Services.AddScoped<ISolicitudRecogidaDataService, SolicitudRecogidaDataService>();
 builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
 builder.Services.AddScoped<INotificacionDataService, NotificacionDataService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ITarifaMaterialRepository, TarifaMaterialRepository>();
+builder.Services.AddScoped<ITarifaMaterialDataService, TarifaMaterialDataService>();
 
 
 var app = builder.Build();

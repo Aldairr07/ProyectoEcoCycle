@@ -47,25 +47,40 @@
 
                             <div class="eco-menu">
 
-                                <NavLink href="/perfil" class="eco-item">
+                                <NavLink href="/perfil" class="eco-item" @onclick="CerrarTodos">
                                     Mi Perfil
                                 </NavLink>
 
-                                <NavLink href="/donar" class="eco-item">
+                                <NavLink href="/donar" class="eco-item" @onclick="CerrarTodos">
                                     Donar Material
                                 </NavLink>
 
-                                <NavLink href="/mis-donaciones" class="eco-item">
+                                <NavLink href="/mis-donaciones" class="eco-item" @onclick="CerrarTodos">
                                     Mis Donaciones
                                 </NavLink>
 
-                                <NavLink href="/puntos" class="eco-item">
+                                <NavLink href="/recogida-domicilio" class="eco-item" @onclick="CerrarTodos">
+                                    Solicitar Recogida
+                                </NavLink>
+
+                                <NavLink href="/mis-recogidas" class="eco-item" @onclick="CerrarTodos">
+                                    Mis Recogidas
+                                </NavLink>
+
+                                <NavLink href="/puntos" class="eco-item" @onclick="CerrarTodos">
                                     Mis Puntos
                                 </NavLink>
 
-                                <NavLink href="/recompensas" class="eco-item">
+                                <NavLink href="/recompensas" class="eco-item" @onclick="CerrarTodos">
                                     Recompensas
                                 </NavLink>
+
+                                <NavLink href="/puntos-recoleccion"
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
+                                    Puntos de recolección
+                                </NavLink>
+
 
                             </div>
 
@@ -98,35 +113,40 @@
                             <div class="eco-menu">
 
                                 <NavLink href="/recolector/perfil"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
 
                                     Perfil
 
                                 </NavLink>
 
                                 <NavLink href="/recolector/solicitudes"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
 
                                     Solicitudes
 
                                 </NavLink>
 
                                 <NavLink href="/recolector/recolecciones"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
 
                                     Recolecciones
 
                                 </NavLink>
 
                                 <NavLink href="/recolector/historial"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
 
                                     Historial
 
                                 </NavLink>
 
                                 <NavLink href="/recolector/reportes"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
 
                                     Reportes
 
@@ -164,42 +184,32 @@
                             <div class="eco-menu">
 
                                 <NavLink href="/admin/dashboard"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
                                     Dashboard
                                 </NavLink>
 
-                                <NavLink href="/admin/usuarios"
-                                         class="eco-item">
-                                    Usuarios
+                                <NavLink href="/recolector/solicitudes"
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
+                                    Recogidas a domicilio
                                 </NavLink>
 
-                                <NavLink href="/admin/recolectores"
-                                         class="eco-item">
-                                    Recolectores
-                                </NavLink>
-
-                                <NavLink href="/admin/materiales"
-                                         class="eco-item">
-                                    Materiales
-                                </NavLink>
-
-                                <NavLink href="/admin/donaciones"
-                                         class="eco-item">
-                                    Donaciones
+                                <NavLink href="/puntos-recoleccion"
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
+                                    Puntos de recolección
                                 </NavLink>
 
                                 <NavLink href="/admin/recompensas"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
                                     Recompensas
                                 </NavLink>
 
-                                <NavLink href="/admin/reportes"
-                                         class="eco-item">
-                                    Reportes
-                                </NavLink>
-
                                 <NavLink href="/admin/configuracion"
-                                         class="eco-item">
+                                         class="eco-item"
+                                         @onclick="CerrarTodos">
                                     Configuración
                                 </NavLink>
 
@@ -351,21 +361,24 @@
                     <div class="eco-menu eco-right">
 
                         <NavLink href="/perfil"
-                                 class="eco-item">
+                                 class="eco-item"
+                                 @onclick="CerrarTodos">
 
                             Mi Perfil
 
                         </NavLink>
 
                         <NavLink href="/configuracion"
-                                 class="eco-item">
+                                 class="eco-item"
+                                 @onclick="CerrarTodos">
 
                             Configuración
 
                         </NavLink>
 
                         <NavLink href="/logout"
-                                 class="eco-item text-danger">
+                                 class="eco-item text-danger"
+                                 @onclick="CerrarTodos">
 
                             Cerrar sesión
 
@@ -390,7 +403,7 @@
         Notificaciones.Count(x =>
             x.IdUsuario == AuthSession.UsuarioActual?.IdUsuario &&
             !x.Leida);
-    
+
     private bool mostrarNotificaciones = false;
     private bool mostrarUsuario = false;
     private bool mostrarRecolector = false;
