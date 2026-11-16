@@ -23,7 +23,7 @@
         <div class="d-flex flex-column align-items-end gap-2">
             <div class="eco-hero-icon">📦</div>
             <button class="btn btn-light btn-sm rounded-pill fw-semibold px-3" @onclick="CargarDonacionesAsync" disabled="@(Cargando || !AuthSession.EsAdministrador)">
-                @(Cargando ? "⏳ Actualizando" : "🔄 Actualizar")
+                @(Cargando ? "⏳ Actualizando......" : "🔄 Actualizar......")
             </button>
         </div>
     </div>
