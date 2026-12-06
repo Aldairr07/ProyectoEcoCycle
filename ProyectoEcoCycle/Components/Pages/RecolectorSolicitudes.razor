@@ -9,13 +9,13 @@
 @inject AuthSessionService AuthSession
 @inject ITarifaMaterialDataService TarifaService
 
-<PageTitle>Recogidas a domicilio</PageTitle>
+<PageTitle>Recolecciones a domicilio</PageTitle>
 
 <div class="container-fluid py-4 admin-donations">
     <div class="eco-hero mb-4">
         <div>
             <span class="badge bg-light text-success mb-2">Panel del centro de recolección</span>
-            <h1 class="fw-bold mb-1">Recogidas a domicilio</h1>
+            <h1 class="fw-bold mb-1">Recolecciones a domicilio</h1>
             <p class="mb-0">Revisa las solicitudes de los usuarios, agenda la visita y marca las recolecciones completadas.</p>
         </div>
         <div class="d-flex flex-column align-items-end gap-2">
@@ -36,7 +36,7 @@
     else if (!TieneAcceso)
     {
         <div class="alert alert-danger shadow-sm border-0">
-            Acceso denegado. Solo un recolector o administrador puede gestionar recogidas a domicilio.
+            Acceso denegado. Solo un recolector o administrador puede gestionar recolecciones a domicilio.
         </div>
     }
     else
@@ -114,7 +114,7 @@
 
         <div class="admin-table-card">
             <div class="card-header-eco">
-                <h5 class="mb-0">🚚 Solicitudes de recogida</h5>
+                <h5 class="mb-0">🚚 Solicitudes de recolección</h5>
                 <span class="badge bg-white text-success">@Solicitudes.Count total</span>
             </div>
             <div class="p-0">
@@ -127,7 +127,7 @@
                     <div class="text-center py-5">
                         <div class="empty-icon">🚚</div>
                         <h5>No hay solicitudes para mostrar</h5>
-                        <p class="text-muted mb-0">Cuando un usuario pida una recogida a domicilio aparecerá aquí.</p>
+                        <p class="text-muted mb-0">Cuando un usuario pida una recolección a domicilio aparecerá aquí.</p>
                     </div>
                 }
                 else
@@ -361,7 +361,7 @@
 
         if (AuthSession.UsuarioActual is null || !TieneAcceso)
         {
-            Mensaje = "No tienes permisos para editar recogidas a domicilio.";
+            Mensaje = "No tienes permisos para editar recolecciones a domicilio.";
             return;
         }
 
@@ -397,7 +397,7 @@
         solicitud.PesoKg = entidad.PesoKg;
         solicitud.Procesando = false;
         EsExito = true;
-        Mensaje = $"Kilos actualizados a {entidad.PesoKg:0.##} kg. Se otorgarán {CalcularPuntos(solicitud.TipoMaterial, entidad.PesoKg)} puntos al marcar la recogida como realizada.";
+        Mensaje = $"Kilos actualizados a {entidad.PesoKg:0.##} kg. Se otorgarán {CalcularPuntos(solicitud.TipoMaterial, entidad.PesoKg)} puntos al marcar la recolección como realizada.";
     }
 
     private async Task CambiarEstadoAsync(SolicitudAdminDetalle solicitud, string nuevoEstado, bool requiereFecha)
@@ -407,7 +407,7 @@
 
         if (AuthSession.UsuarioActual is null || !TieneAcceso)
         {
-            Mensaje = "No tienes permisos para gestionar recogidas a domicilio.";
+            Mensaje = "No tienes permisos para gestionar recolecciones a domicilio.";
             return;
         }
 
@@ -419,7 +419,7 @@
 
         if (nuevoEstado == SolicitudRecogidaEstados.Completada && solicitud.PesoEditable <= 0)
         {
-            Mensaje = "Ingresa los kilos recogidos (mayor a 0) antes de marcar la recogida como realizada.";
+            Mensaje = "Ingresa los kilos recolectados (mayor a 0) antes de marcar la recolección como realizada.";
             return;
         }
 
@@ -468,10 +468,10 @@
 
         var mensajeNotificacion = nuevoEstado switch
         {
-            SolicitudRecogidaEstados.Agendada => $"Tu recogida a domicilio quedó agendada para el {entidad.FechaHoraAgendada:dd/MM/yyyy HH:mm}.",
-            SolicitudRecogidaEstados.Completada => $"¡Listo! Tu recogida a domicilio fue completada ({entidad.PesoKg:0.##} kg) y obtuviste {entidad.PuntosOtorgados} puntos.",
-            SolicitudRecogidaEstados.Cancelada => $"Tu solicitud de recogida a domicilio fue cancelada. {entidad.ComentarioRecolector}".Trim(),
-            _ => "Hubo una actualización en tu solicitud de recogida a domicilio."
+            SolicitudRecogidaEstados.Agendada => $"Tu recolección a domicilio quedó agendada para el {entidad.FechaHoraAgendada:dd/MM/yyyy HH:mm}.",
+            SolicitudRecogidaEstados.Completada => $"¡Listo! Tu recolección a domicilio fue completada ({entidad.PesoKg:0.##} kg) y obtuviste {entidad.PuntosOtorgados} puntos.",
+            SolicitudRecogidaEstados.Cancelada => $"Tu solicitud de recolección a domicilio fue cancelada. {entidad.ComentarioRecolector}".Trim(),
+            _ => "Hubo una actualización en tu solicitud de recolección a domicilio."
         };
 
         if (usuario is null || usuario.NotificarSistema)
@@ -494,8 +494,8 @@
         EsExito = true;
         Mensaje = nuevoEstado switch
         {
-            SolicitudRecogidaEstados.Agendada => "Recogida agendada. El usuario fue notificado.",
-            SolicitudRecogidaEstados.Completada => $"Recogida marcada como completada. Se otorgaron {entidad.PuntosOtorgados} puntos al usuario.",
+            SolicitudRecogidaEstados.Agendada => "Recolección agendada. El usuario fue notificado.",
+            SolicitudRecogidaEstados.Completada => $"Recolección marcada como completada. Se otorgaron {entidad.PuntosOtorgados} puntos al usuario.",
             SolicitudRecogidaEstados.Cancelada => "Solicitud cancelada.",
             _ => "Solicitud actualizada."
         };
